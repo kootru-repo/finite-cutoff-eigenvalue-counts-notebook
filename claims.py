@@ -82,7 +82,7 @@ CLAIMS = [
      "Proposition (Green's function at the half-periods)",
      "closed-form values and the Krawtchouk eigenvalues mu_w"),
     ("HEAT-AMPLIFICATION", "verify_deferred.py",
-     "Fixed-point heat kernel (image sum at fixed points)",
+     "Supporting check; not a statement of the current paper",
      "K^X(x_a, x_b, t) = 2 K^T4(x_a, x_b, t) at fixed points, from an "
      "orthonormal basis of L^2(X)"),
     ("DET16", "verify_theta_determination.py",

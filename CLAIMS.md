@@ -25,5 +25,5 @@ if this file is stale. The paper may cite a check by its ID.
 | `PRIME-FAMILY` | Theorem (Prime family) | alignment d = p^(d-2) only at (2,4) and (3,3), decomposition only at (2,4) | `verify_prime_family.py` |
 | `THETA-CERT` | Proposition (Green's function at the half-periods) | theta-coefficient identity in exact integers to n = 3000, past the Sturm bound 512 | `verify_krein.py` |
 | `GREEN-HALF` | Proposition (Green's function at the half-periods) | closed-form values and the Krawtchouk eigenvalues mu_w | `verify_spectral_bounds.py` |
-| `HEAT-AMPLIFICATION` | Fixed-point heat kernel (image sum at fixed points) | K^X(x_a, x_b, t) = 2 K^T4(x_a, x_b, t) at fixed points, from an orthonormal basis of L^2(X) | `verify_deferred.py` |
+| `HEAT-AMPLIFICATION` | Supporting check; not a statement of the current paper | K^X(x_a, x_b, t) = 2 K^T4(x_a, x_b, t) at fixed points, from an orthonormal basis of L^2(X) | `verify_deferred.py` |
 | `DET16` | Theorem (Spectral determination of T^4/Z_2) | 113 Barnes-Cohn candidates, 161 in the swept box, kissing 8 vs 12 | `verify_theta_determination.py` |

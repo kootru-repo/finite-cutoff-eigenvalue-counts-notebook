@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the paper it verifies."
+title: "Calculation confirmation for finite-cutoff eigenvalue counts on T^d/Z_2"
+authors:
+  - family-names: Craton
+    given-names: Andrew
+    orcid: "https://orcid.org/0009-0001-2269-8599"
+    affiliation: "Kootru Labs, Burlington, Wisconsin, USA"
+repository-code: "https://github.com/kootru-repo/finite-cutoff-eigenvalue-counts-notebook"
+license: MIT
+preferred-citation:
+  type: article
+  title: "Finite-cutoff eigenvalue counts on T^d/Z_2: dimensional rigidity and spectral determination at d = 4"
+  authors:
+    - family-names: Craton
+      given-names: Andrew
+      orcid: "https://orcid.org/0009-0001-2269-8599"
+  doi: "10.5281/zenodo.20597195"
+  year: 2026

@@ -20,7 +20,8 @@ if this file is stale. The paper may cite a check by its ID.
 | `D5-THRESHOLDS` | Lemma (No chi_orb = 2d in dimension five and above) | the analytic thresholds 12, 216 and 10 of the cyclic and quaternion bounds | `verify_deferred.py` |
 | `D5-CYCLIC-FORMULA` | Lemma (No chi_orb = 2d in dimension five and above) | the cyclotomic Kawasaki formula against a direct element sum | `verify_deferred.py` |
 | `D5-EXHAUST-CYCLIC` | Lemma (No chi_orb = 2d in dimension five and above) | no cyclic G with chi_orb = 2d for even 6 <= d <= 320 | `adversarial/verify_substrate_d5plus.py` |
-| `D5-EXHAUST-NONCYCLIC` | Lemma (No chi_orb = 2d in dimension five and above) | d = 8 and Wolf's free-action families for even 6 <= d <= 24 | `adversarial/verify_substrate_noncyclic.py` |
+| `D5-EXHAUST-D8` | Lemma (No chi_orb = 2d in dimension five and above) | the residual d = 8: Q_8, Q_16, Q_32 give chi_orb = 44, 27, 18, none 16 | `verify_deferred.py` |
+| `D5-EXHAUST-NONCYCLIC` | Lemma (No chi_orb = 2d in dimension five and above) | cross-check: the dicyclic, binary polyhedral and SL(2,p) free-action families for even 6 <= d <= 24 | `adversarial/verify_substrate_noncyclic.py` |
 | `INTEGRALITY-BOUNDARY` | Remark (The integrality boundary) | the tuned non-integral impostors: 61 = 1 + 6 + 9*6 exactly for m in {2,3,4,5}, and 137 on A_2 + Z + Z(5) | `adversarial/verify_integrality_boundary.py` |
 | `PRIME-FAMILY` | Theorem (Prime family) | alignment d = p^(d-2) only at (2,4) and (3,3), decomposition only at (2,4) | `verify_prime_family.py` |
 | `THETA-CERT` | Proposition (Green's function at the half-periods) | theta-coefficient identity in exact integers to n = 3000, past the Sturm bound 512 | `verify_krein.py` |

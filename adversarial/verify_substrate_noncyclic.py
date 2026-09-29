@@ -73,8 +73,9 @@ WHAT IS CERTIFIED:
      groups; EXACT chi_orb by surd arithmetic in Q(sqrt2, sqrt5).  ANCHOR
      chi_orb(T^4/2I) = 5 (integer, != 8).
  (C) SL(2,p), p = 7,11,13,17: genuine element-order multiset over F_p; exact
-     minimal free real dimension; rigorous chi_min lower-bound interval (> 2d).
- (D) Dicyclic / generalized quaternion Q_{4k}: free real dims in 4Z; chi_min > 2d.
+     minimal free real dimension; exact chi_orb for integral actions (never 2d).
+ (D) Dicyclic / generalized quaternion Q_{4k}: free real dims in 4Z; exact
+     chi_orb for integral actions (never 2d).
 
 VERDICT printed at the end.
 """
@@ -345,27 +346,37 @@ def run_binpoly_mixed():
 
 # ============================================================================
 # (C) SL(2,p): genuine element-order multiset; exact min free real dim;
-#     rigorous chi_min lower bound (every det_R(I-g) >= fmin(order)^{d/2}).
+#     exact chi_orb for integral (crystallographic) actions.
 # ============================================================================
-def fmin(m):
-    vals = []
-    for dp in range(2, m + 1):
-        if m % dp:
-            continue
-        for a in range(1, dp):
-            if math.gcd(a, dp) == 1:
-                vals.append(2 - 2 * math.cos(2 * math.pi * a / dp))
-    return min(vals)
-
 def free_in_dim(order_counts, d):
     return all(d % euler_phi(m) == 0 for m in order_counts if m > 1)
 
-def chi_min(order, order_counts, d):
-    t = d // 2
-    s = order - 1
+def _prime_base(m):
+    """p if m is a power of the prime p, else None."""
+    if m < 2:
+        return None
+    p = 2
+    while p * p <= m:
+        if m % p == 0:
+            q = m
+            while q % p == 0:
+                q //= p
+            return p if q == 1 else None
+        p += 1
+    return m
+
+def chi_exact(order, order_counts, d):
+    """chi_orb of a free integral action in dimension d, from the element-order
+    multiset.  Freeness forces every eigenvalue of an element of order m to be
+    a primitive m-th root of unity, and integrality makes its characteristic
+    polynomial Phi_m^{d/phi(m)}, so det(I - g) = Phi_m(1)^{d/phi(m)}: p^{d/phi(m)}
+    when m is a power of the prime p, and 1 otherwise.  Exact (Fraction)."""
+    s = Fr(0)
     for m, c in order_counts.items():
-        if m > 1:
-            s += c * (fmin(m) ** t)
+        if m <= 1:
+            continue
+        p = _prime_base(m)
+        s += c * (Fr(p) ** (d // euler_phi(m)) if p else Fr(1))
     return s / order
 
 def build_SL2(p):
@@ -397,7 +408,7 @@ def sl2_min_free_real_dim(p):
 def run_sl2():
     say("=" * 76)
     say("(C) SL(2,p), p = 7,11,13,17  (SL(2,3)=2T, SL(2,5)=2I done in (B))")
-    say("    genuine element orders over F_p; exact min free real dim; chi_min.")
+    say("    genuine element orders over F_p; exact min free real dim; exact chi_orb.")
     say("-" * 76)
     hits = []
     for p in (7, 11, 13, 17):
@@ -421,15 +432,15 @@ def run_sl2():
         for d in RES:
             if d < mfd or not reach(d) or not free_in_dim(cnt, d):
                 continue
-            cm = chi_min(order, cnt, d)
-            row.append((d, round(cm, 2), 2 * d))
-            if cm <= 2 * d:
-                hits.append((p, d, round(cm, 2)))
-        say("    SL(2,%d) |G|=%d min-free-dim=%d  chi_min vs 2d: %s"
+            cm = chi_exact(order, cnt, d)
+            row.append((d, str(cm), 2 * d))
+            if cm == 2 * d:
+                hits.append((p, d, str(cm)))
+        say("    SL(2,%d) |G|=%d min-free-dim=%d  chi_orb vs 2d: %s"
             % (p, order, mfd, row))
     check("SL(2,7): min free real dim = 8 (dim-3 irreps factor through PSL(2,7))",
           sl2_min_free_real_dim(7) == 8)
-    check("(C) no SL(2,p) reaches chi_orb = 2d (chi_min > 2d wherever it embeds)",
+    check("(C) no SL(2,p) reaches chi_orb = 2d (exact chi_orb wherever it embeds)",
           not hits, "hits=%s" % hits)
     return not hits
 
@@ -457,7 +468,7 @@ def order_in(el, mul):
 def run_dicyclic():
     say("=" * 76)
     say("(D) Dicyclic / generalized quaternion Q_{4k}  (free real dims in 4Z)")
-    say("    explicit construction; rigorous chi_min on d in {8,12,16,20,24}.")
+    say("    explicit construction; exact chi_orb on d in {8,12,16,20,24}.")
     say("-" * 76)
     hits = []
     tested = 0
@@ -471,9 +482,11 @@ def run_dicyclic():
             if d % 4 != 0 or not free_in_dim(cnt, d):
                 continue
             tested += 1
-            cm = chi_min(order, cnt, d)
-            if cm <= 2 * d:
-                hits.append((order, d, round(cm, 2)))
+            cm = chi_exact(order, cnt, d)
+            if d == 8 and order in (8, 16, 32):
+                say("    Q_%d at d=8: chi_orb = %s" % (order, cm))
+            if cm == 2 * d:
+                hits.append((order, d, str(cm)))
     say("    Q_{4k} (group,d) pairs tested (d in 4Z): %d" % tested)
     check("(D) no dicyclic / generalized quaternion Q_{4k} reaches chi_orb = 2d",
           not hits, "hits=%s" % hits)
@@ -508,8 +521,8 @@ def main():
         say("      m-independent (chi_orb(T^4)=5 for all k).  (The split Z_m:Z_n the old")
         say("      draft counted are Frobenius GROUPS, not free actions.)")
         say("  (B) 2T/2O/2I: exact chi_orb (quaternion + surd), anchor chi_orb(T^4/2I)=5, !=2d.")
-        say("  (C) SL(2,p) p=7,11,13,17: free real dim in 4Z; chi_min > 2d wherever it embeds.")
-        say("  (D) dicyclic/quaternion Q_{4k}: free dims in 4Z; chi_min > 2d.")
+        say("  (C) SL(2,p) p=7,11,13,17: free real dim in 4Z; exact chi_orb != 2d wherever it embeds.")
+        say("  (D) dicyclic/quaternion Q_{4k}: free dims in 4Z; exact chi_orb != 2d.")
         say("  No non-cyclic FPF group gives chi_orb = 2d in any even d >= 6.")
     else:
         say("VERDICT: REMAINING -- see FAIL lines above.")

@@ -1,6 +1,6 @@
 # No $\chi_{\mathrm{orb}} = 2d$ in dimension five and above
 
-This note gives in full the proof that the paper states in condensed form
+This note repeats, step by step, the proof of the paper's lemma
 (Lemma "No $\chi_{\mathrm{orb}} = 2d$ in dimension five and above"). Each
 numbered step names the check in [`CLAIMS.md`](../CLAIMS.md) that verifies it.
 
@@ -105,10 +105,13 @@ as in the cyclic case, so $\varphi(2^{k-1}) = 2^{k-2} \mid d$ and
 $|Q_{2^k}| \leq 4d$. Hence
 $\chi_{\mathrm{orb}} \geq 2^d/(4d) > 2d$ for $d \geq 10$, which closes
 every $d \equiv 0 \pmod 4$ with $d \geq 12$. The residual $d = 8$ is checked
-exactly (check `D5-EXHAUST-NONCYCLIC`).
+exactly: the candidates with $|G| \leq 4d = 32$ are $Q_8$, $Q_{16}$,
+$Q_{32}$, with $\chi_{\mathrm{orb}} = 44, 27, 18$ (check `D5-EXHAUST-D8`;
+also part (C) of `adversarial/verify_substrate_d5plus.py`).
 
-**Cross-check.** The same script also sweeps the full free-action families
-of Wolf's classification over the even range $6 \leq d \leq 24$: dicyclic,
+**Cross-check.** `adversarial/verify_substrate_noncyclic.py` sweeps the
+free-action families of Wolf's classification over the even range
+$6 \leq d \leq 24$ (check `D5-EXHAUST-NONCYCLIC`): dicyclic,
 binary polyhedral $2T$, $2O$, $2I$, and $\mathrm{SL}(2, p)$, possibly times a
 coprime cyclic part. This is a superset of the cubic case. In each
 dimension these give finitely many values of $\chi_{\mathrm{orb}}$, each

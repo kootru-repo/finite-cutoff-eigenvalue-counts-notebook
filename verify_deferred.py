@@ -252,6 +252,28 @@ def check_d5_cyclic_formula():
            "Kawasaki cyclotomic formula = direct element sum for d<=12, n<40 (mismatches %s)" % bad)
 
 
+def check_d5_exhaust_d8():
+    """The residual d = 8 of the non-cyclic case: inside W(B_8) the candidates
+    are the generalized quaternion groups with |G| <= 4d = 32, and the
+    cyclotomic identity det(I - g) = Phi_m(1)^(d/phi(m)) gives their chi_orb
+    exactly."""
+    from fractions import Fraction
+    d = 8
+    groups = [("Q_8", 8, {2: 1, 4: 6}),
+              ("Q_16", 16, {2: 1, 4: 10, 8: 4}),
+              ("Q_32", 32, {2: 1, 4: 18, 8: 4, 16: 8})]
+    phi = {2: 1, 4: 2, 8: 4, 16: 8}
+    vals = []
+    for name, order, counts in groups:
+        assert sum(counts.values()) == order - 1
+        s = sum(c * Fraction(2) ** (d // phi[m]) for m, c in counts.items())
+        vals.append(s / order)
+    ok = vals == [44, 27, 18] and all(v != 2 * d for v in vals)
+    record("D5-EXHAUST-D8", ok,
+           "chi_orb at d = 8: Q_8 = %s, Q_16 = %s, Q_32 = %s; none equals 2d = 16"
+           % tuple(vals))
+
+
 def check_heat_amplification():
     """Former Lemma S6.1: on X = T^4/Z_2, K^X(x_a, x_b, t) = 2 K^{T^4}(x_a, x_b, t)
     at fixed points, the orbifold kernel built from an orthonormal basis of
@@ -284,7 +306,8 @@ def main():
               check_noise_stability, check_krawtchouk_dyn,
               check_parity_multiplicities, check_cross_dimension,
               check_window_start, check_d5_prime, check_d5_thresholds,
-              check_d5_cyclic_formula, check_heat_amplification):
+              check_d5_cyclic_formula, check_d5_exhaust_d8,
+              check_heat_amplification):
         try:
             f()
         except Exception as e:  # a crash is a failure, never a skip

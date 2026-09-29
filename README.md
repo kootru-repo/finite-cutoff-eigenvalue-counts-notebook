@@ -48,7 +48,7 @@ To defer a further computation from the paper: add a check to
 
 Longer arguments that the paper condenses are written out in `notes/`:
 
-- [`notes/d5-exclusion.md`](notes/d5-exclusion.md): the full proof that
+- [`notes/d5-exclusion.md`](notes/d5-exclusion.md): the step-by-step proof that
   no cubic point group gives chi_orb = 2d in dimension five and above,
   with each step tied to its check.
 

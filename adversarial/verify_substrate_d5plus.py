@@ -308,9 +308,11 @@ def metacyclic_fpf_groups(d, order_cap):
     faithful order = the multiplicative order r of b mod a, r | b, and
     fixed-point-freeness requires every element's order m to have phi(m) | d.
     Element orders in Z_a rtimes Z_b are divisors of a*b of a controlled form;
-    we conservatively OVER-count the contribution to chi (each element of
-    prime-power order contributes its determinant), giving a valid lower bound
-    on chi_orb -- adequate to detect any chi = 2d.
+    the multiset below assigns every non-identity element the smallest
+    determinant compatible with freeness, so the value is a LOWER BOUND on
+    chi_orb: it excludes a group when the bound exceeds 2d and decides nothing
+    otherwise.  These groups contain elements of odd order, which fix a vector
+    in W(B_d), so they lie outside the cubic claim of the paper.
     """
     results = []
     # admissible cyclic orders whose Z_c is free in dim d.  Each cyclic factor
@@ -387,33 +389,17 @@ def quaternionic_fpf_groups(d, order_cap):
             counts[4] = counts.get(4, 0) + rem
         results.append(("Q_%d" % order, order, counts))
         k += 1
-    # binary polyhedral: T*=SL(2,3) order24, O* order48, I*=SL(2,5) order120.
-    for label, order, orders_present in [
-        ("2T (SL(2,3))", 24, [1, 2, 3, 4, 6]),
-        ("2O", 48, [1, 2, 3, 4, 6, 8]),
-        ("2I (SL(2,5))", 120, [1, 2, 3, 4, 5, 6, 10]),
+    # binary polyhedral: T*=SL(2,3) order 24, O* order 48, I*=SL(2,5) order
+    # 120, with their exact element-order multisets.
+    for label, order, counts in [
+        ("2T (SL(2,3))", 24, {2: 1, 3: 8, 4: 6, 6: 8}),
+        ("2O", 48, {2: 1, 3: 8, 4: 18, 6: 8, 8: 12}),
+        ("2I (SL(2,5))", 120, {2: 1, 3: 20, 4: 30, 5: 24, 6: 20, 10: 24}),
     ]:
         if order > order_cap:
             continue
-        counts = {}
-        counts[2] = 1  # unique involution -I
-        # distribute remaining elements across the listed orders (conservative
-        # lower bound: give each remaining element the order with the smallest
-        # determinant, i.e. the non-prime-power orders 6,10 first).
-        rem = order - 2  # minus identity and the involution
-        nonpp = [m for m in orders_present if m > 2 and prime_base(m) is None]
-        pp = [m for m in orders_present if m > 2 and prime_base(m) is not None]
-        for m in nonpp:
-            use = min(euler_phi(m), rem)
-            counts[m] = counts.get(m, 0) + use
-            rem -= use
-        idx = 0
-        while rem > 0 and pp:
-            m = pp[idx % len(pp)]
-            counts[m] = counts.get(m, 0) + 1
-            rem -= 1
-            idx += 1
-        results.append((label, order, counts))
+        assert sum(counts.values()) == order - 1
+        results.append((label, order, dict(counts)))
     return results
 
 def check_noncyclic():
@@ -432,22 +418,40 @@ def check_noncyclic():
     for d in feas:
         _grow_spf(d * d + 7)
         cap = fpf_order_bound(d)
-        groups = (metacyclic_fpf_groups(d, cap)
-                  + quaternionic_fpf_groups(d, cap))
+        # exact element-order multisets: generalized quaternion and binary
+        # polyhedral groups (the cubic claim needs only the Q_{2^k} with
+        # |G| <= 4d; the others are a superset)
+        exact = quaternionic_fpf_groups(d, cap)
+        # metacyclic Z_a x| Z_b: the multiset below is a lower bound on chi,
+        # so it can only EXCLUDE (bound > 2d); these groups contain odd-order
+        # elements and lie outside the cubic claim
+        bounds = metacyclic_fpf_groups(d, cap)
         hit_here = 0
         eq_here = []
-        for label, order, counts in groups:
+        for label, order, counts in exact:
             c = chi_orb_from_order_counts(d, order, counts)
             if c is None:
                 continue
             total_groups += 1
             hit_here += 1
+            if d == 8 and label in ("Q_8", "Q_16", "Q_32"):
+                print("    d= 8  %-6s |G|=%-3d chi_orb = %s" % (label, order, c))
             if c == 2 * d:
                 eq_here.append((label, order, str(c)))
                 failures.append((d, label, order, str(c)))
-        print("    d=%2d  FPF cap=%d  groups tested=%d  chi=2d hits=%s"
-              % (d, cap, hit_here, eq_here if eq_here else "none"))
-    print("    total non-cyclic candidate groups tested: %d" % total_groups)
+        excl = incon = 0
+        for label, order, counts in bounds:
+            c = chi_orb_from_order_counts(d, order, counts)
+            if c is None:
+                continue
+            if c > 2 * d:
+                excl += 1
+            else:
+                incon += 1
+        print("    d=%2d  FPF cap=%d  exact groups=%d  chi=2d hits=%s  "
+              "metacyclic bound: %d excluded, %d not decided by the bound"
+              % (d, cap, hit_here, eq_here if eq_here else "none", excl, incon))
+    print("    total exact non-cyclic candidate groups tested: %d" % total_groups)
     if failures:
         print("    *** chi_orb = 2d HITS: %s" % failures)
     else:

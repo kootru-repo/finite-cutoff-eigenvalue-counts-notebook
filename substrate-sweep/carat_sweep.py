@@ -1,17 +1,17 @@
 """
 Genuine CARAT sweep: substrate uniqueness over ALL 4D finite point groups.
 
-Source data: CARAT's own Q/Z-class catalogue,
+Source data: CARAT's own Q-class catalogue,
     carat/tables/qcatalog/dim4/dir.*/ordnung.*/.../{group,min,max}.NN
 Provenance pin: github.com/lbfm-rwth/carat, commit
     65619d6ae4ec911c8cf7aa3c9fa09866a0d36ab9 (2024-12-20),
 retrieved 2026-06-04. The dim-4 qcatalog subset is bundled under
 substrate-sweep/carat/ (GPL-2; see carat/NOTICE.txt), so the sweep
 runs offline as shipped.
-One file per Z-class representative (227 of them), each holding the generating
+One file per Q-class representative (227 of them), each holding the generating
 matrices of a finite subgroup of GL(4,Z) in the standard integral basis. These
-227 Z-classes are the complete list of conjugacy classes of finite subgroups of
-GL(4,Z) (Brown-Bulow-Neubuser-Wondratschek-Zassenhaus 1978, as distributed in
+227 Q-classes are the complete list of finite subgroups of GL(4,Z) up to
+conjugacy in GL(4,Q) (Brown-Bulow-Neubuser-Wondratschek-Zassenhaus 1978, as distributed in
 CARAT). Every 4D crystallographic point group is conjugate into one of them, so
 sweeping each catalogue group together with its subgroups is exhaustive.
 
@@ -167,7 +167,7 @@ def catalogue_files():
                   if os.path.basename(f).split(".")[0] in ("group", "min", "max"))
 
 # ---------------------------------------------------------------------------
-# Sweep every dim-4 Z-class catalogue group.
+# Sweep every dim-4 Q-class catalogue group.
 # ---------------------------------------------------------------------------
 files = catalogue_files()
 
@@ -224,7 +224,7 @@ for path in files:
 
 # NOTE: the 227th catalogue file is the trivial group (order 1, no order line), so
 # 226 matched = 226/226 non-trivial, not a parse defect.
-print("Z-class groups parsed: %d / %d ; |G| matched CARAT order: %d ; max |G| seen: %d"
+print("Q-class groups parsed: %d / %d ; |G| matched CARAT order: %d ; max |G| seen: %d"
       % (parsed, len(files), verified, maxord))
 print()
 print("Isolated-fixed-point subgroups with chi_orb = 8 (across ALL 4D point groups):")
@@ -266,7 +266,7 @@ print("-" * 64)
 print("chi_orb=8 isolated subgroups found: %d (Z_2={I,-I} recurs across the"
       " centrally-symmetric groups)" % len(chi8))
 print("EVERY chi_orb=8 isolated subgroup is Z_2 = {I,-I}:", all_z2)
-print("=> over CARAT's complete dim-4 Z-class catalogue (227 conjugacy classes")
+print("=> over CARAT's complete dim-4 Q-class catalogue (227 conjugacy classes")
 print("   of finite subgroups of GL(4,Z)), the three-sector value chi_orb=8 with")
 print("   isolated fixed points is attained ONLY by Z_2={I,-I}. With lattice")
 print("   uniqueness r_Lambda(1)=8 => Lambda=Z^4, the substrate T^4/Z_2 on Z^4")

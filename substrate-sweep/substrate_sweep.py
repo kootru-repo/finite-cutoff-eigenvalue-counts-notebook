@@ -139,4 +139,9 @@ print("=> on Z^4, G = Z_2 = {I,-I} is the UNIQUE substrate (exhaustive over W(B_
 print("   all |G|>=3 isolated-fixed-point subgroups have chi_orb < 8.")
 print("   (Other lattices excluded analytically by r_Lambda(1)=8 => Lambda=Z^4.)")
 import sys
-sys.exit(0 if unique and max_chi_ge3 < 8 else 1)
+n_iso = len(fpf_subgroups) - 1
+chi_values = sorted(set(round(chi, 9) for n, chi, S in rows))
+print("isolated-fixed-point subgroups:", n_iso, "(paper: 21)")
+print("chi_orb values taken:", chi_values, "(paper: 4, 5, 6, 8)")
+sys.exit(0 if unique and max_chi_ge3 < 8 and n_iso == 21
+         and chi_values == [4.0, 5.0, 6.0, 8.0] else 1)

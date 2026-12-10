@@ -265,6 +265,11 @@ sigma_sum_4_6 = sum(sigma_tilde(k) for k in range(4, 7))
 check("k0=4: K*_alg=6 (sum sigma_tilde(4..6) = 21 >= 16)",
       sigma_sum_4_6 >= Fix and sigma_sum_4_6 == 21)
 
+# Window sums at the geometric thresholds 4, 5, 6, 7 for k0 = 1..4
+check("k0=1..4: window sums at K*_geo are 88, 128, 200, 232",
+      [sum(r4[k] for k in range(a, b + 1))
+       for a, b in ((1, 4), (2, 5), (3, 6), (4, 7))] == [88, 128, 200, 232])
+
 # Weight-3 absent from shells 4-6, appears at 7
 w3_shells_4_6 = set()
 for k in [4, 5, 6]:

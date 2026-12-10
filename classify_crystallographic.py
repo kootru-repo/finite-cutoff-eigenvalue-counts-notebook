@@ -1,21 +1,23 @@
 """
-CLASSIFICATION OF 4D BIEBERBACH GROUP CANDIDATES
-=================================================
+FIRST-SHELL CRITERION ON FOUR-DIMENSIONAL CRYSTALLOGRAPHIC ORBIFOLDS
+====================================================================
 
-Tests the first-shell criterion r_Lambda(1) = chi_orb for all
-crystallographic orbifolds T^4/G that could admit a three-sector
-decomposition.
+Tests the first-shell criterion r_Lambda(1) = chi_orb on named
+crystallographic orbifolds T^4/G.
 
 Three layers of uniqueness:
   Layer 1: Holonomy group selection (chi_orb = 8 forces G = Z_2)
   Layer 2: Lattice selection (r_Lambda(1) = 8 forces Lambda = Z^4)
-  Layer 3: Non-cyclic holonomy exclusion (non-isolated fixed points)
+  Layer 3: Abelian non-cyclic and dihedral groups (non-isolated fixed points)
   Layer 5: Maximal orbifold Euler characteristic (SM lem:chi-max):
            wedge^2 kernel on W(B_4), invariant-sum = Lefschetz, max chi = 8
 
-The 74 four-dimensional crystallographic groups (CARAT database) have holonomy groups
-drawn from: {1}, Z_2, Z_3, Z_4, Z_6, Z_2xZ_2, Z_2xZ_4,
-Z_4xZ_2, Z_3xZ_3, D_4, D_6, etc.
+The complete classification over the 227 point-group classes of GL(4,Z)
+(CARAT catalog) is the sweep substrate-sweep/carat_sweep.py in the
+repository. This script checks the criterion on named groups and
+lattices. Non-cyclic groups with isolated fixed points do exist (Q_8,
+Q_12, 2T, with chi_orb = 5); they are covered by that sweep and, for
+Q_8, by Layer 4 below.
 
 Reference: Brown-Bulow-Neubuser-Wondratschek-Zassenhaus (1978)
 
@@ -232,7 +234,7 @@ def chi_orb_Zn(n):
 # LAYER 1: HOLONOMY GROUP SELECTION
 # ============================================================
 print("=" * 70)
-print("BIEBERBACH CLASSIFICATION: Three Layers of Uniqueness")
+print("FIRST-SHELL CRITERION ON NAMED GROUPS AND LATTICES")
 print("=" * 70)
 
 print("\n" + "=" * 70)
@@ -283,7 +285,7 @@ check("LAYER 1 RESULT: Only Z_2 achieves chi_orb = 8",
 print("\n" + "=" * 70)
 print("LAYER 2: Lattice selection (r_Lambda(1) = 8 forces Lambda = Z^4)")
 print("=" * 70)
-print("  r_Lambda(1) = 8 forces Lambda = Z^4 (SM Lemma S3.19(d), lem:unit-shell).\n")
+print("  r_Lambda(1) = 8 forces Lambda = Z^4 (lem:unit-shell).\n")
 
 # Compute r(1) for each lattice
 lattice_tests = [
@@ -340,13 +342,16 @@ print("\n  Z^4 has r_4(k) = 8 * sigma_tilde(k) (Jacobi), giving r_4(1) = 8 = chi
 
 
 # ============================================================
-# LAYER 3: NON-CYCLIC HOLONOMY EXCLUSION
+# LAYER 3: ABELIAN NON-CYCLIC AND DIHEDRAL GROUPS
 # ============================================================
 print("\n" + "=" * 70)
-print("LAYER 3: Non-cyclic holonomy (non-isolated fixed points)")
+print("LAYER 3: Abelian non-cyclic groups (non-isolated fixed points)")
 print("=" * 70)
 
-print("  Non-cyclic holonomies: at least one element has eigenvalue +1.\n")
+print("  Abelian non-cyclic groups: at least one element has eigenvalue +1.")
+print("  (Dihedral groups: an involution other than -I has eigenvalue +1.)")
+print("  (Non-abelian groups with isolated fixed points exist: Q_8, Q_12, 2T;")
+print("   see Layer 4 and carat_sweep.py.)\n")
 
 # Explicit check: Z_2 x Z_2 acting on R^4
 print("  Explicit verification: Z_2 x Z_2 on R^4")
@@ -528,7 +533,7 @@ z2_lattices = [
     ("Z_2", "A_3 x Z",   8, r1_a3z),
 ]
 
-# Non-cyclic (all fail due to non-isolated fixed points)
+# Abelian non-cyclic and dihedral groups (non-isolated fixed points)
 noncyclic = [
     ("Z_2xZ_2", "Z^4",      None, None),
     ("Z_2xZ_4", "Z^4",      None, None),
@@ -574,7 +579,7 @@ for group, lattice, chi, r1 in z2_lattices:
     results.append((group, lattice, chi, r1, match_str))
 
 print("  " + "-" * 85)
-print("  Non-cyclic holonomy (excluded by Layer 3: non-isolated fixed points):")
+print("  Abelian non-cyclic and dihedral groups (non-isolated fixed points):")
 print("  " + "-" * 85)
 
 for group, lattice, chi, r1 in noncyclic:
@@ -583,40 +588,23 @@ for group, lattice, chi, r1 in noncyclic:
 
 
 # ============================================================
-# COUNTING: How many of the 74 are covered?
+# SCOPE OF THIS SCRIPT
 # ============================================================
 print("\n" + "=" * 70)
-print("COVERAGE OF THE 74 BIEBERBACH GROUPS")
+print("SCOPE")
 print("=" * 70)
-
 print("""
-  74 crystallographic groups in dimension 4 (CARAT; BBNWZ 1978).
-  Three structural layers exclude all but T^4/Z_2 on Z^4:
+  The layers above check the first-shell criterion on named groups and
+  lattices:
 
-  Layer 1: chi_orb = 8 forces G = Z_2 (SM Theorem S2.2 and Lemma S2.3(ii): chi_orb <= 6 for |G| >= 3)
-  Layer 2: r_Lambda(1) = 8 forces Lambda = Z^4 (SM Lemma S3.19(d), lem:unit-shell: inner-product proof)
-  Layer 3: Non-cyclic holonomies have non-isolated fixed sets
+  Layer 1: chi_orb = 8 forces G = Z_2 (thm:topology, lem:chi-max)
+  Layer 2: r_Lambda(1) = 8 forces Lambda = Z^4 (lem:unit-shell)
+  Layer 3: abelian non-cyclic groups have non-isolated fixed sets
 
-  Coverage of all 74 groups (CARAT enumeration):
-    - 2 groups with trivial holonomy {1}: no orbifold singularities, chi_orb = 0
-    - 37 groups with non-cyclic holonomy (Z_2^2, D_n, etc.): Layer 3 excludes
-    - 26 groups with cyclic |G| >= 3 (Z_3, Z_4, Z_6, etc.): Layer 1 excludes
-    - 9 groups with G = Z_2: Layer 2 selects Z^4 uniquely
-    Total: 2 + 37 + 26 + 9 = 74 (complete partition)
+  The exhaustive statement over the 227 point-group classes of GL(4,Z)
+  (lem:chi-certificate) is checked by substrate-sweep/carat_sweep.py and
+  substrate-sweep/substrate_sweep.py in the repository, not here.
 """)
-
-# Partition verified against CARAT database (Opgenorth-Plesken-Schulz 1998)
-# and BBNWZ Table 5.1 (Brown-Bulow-Neubuser-Wondratschek-Zassenhaus 1978).
-# The 9 Z_2-holonomy groups correspond to the 9 Z-classes of integral
-# involutions on rank-4 lattices (BBNWZ Table 5.4.1.1).
-n_trivial = 2    # trivial holonomy (2 Bieberbach groups)
-n_noncyclic = 37 # non-cyclic holonomy (Z_2^2, D_n, Q_8-type, etc.)
-n_cyclic_ge3 = 26  # cyclic |G| >= 3 (Z_3 through Z_12)
-n_z2 = 9        # G = Z_2 on 9 distinct lattice types
-check("Partition covers all 74 groups",
-      n_trivial + n_noncyclic + n_cyclic_ge3 + n_z2 == 74,
-      f"{n_trivial} + {n_noncyclic} + {n_cyclic_ge3} + {n_z2} = "
-      f"{n_trivial + n_noncyclic + n_cyclic_ge3 + n_z2}")
 
 
 # ============================================================
@@ -951,7 +939,7 @@ check("unit hexagonal block is non-integral: 2<u,v> = L(1,1)-2 = 1 (odd)",
       _L(1, 1) - _L(1, 0) - _L(0, 1) == 1)
 
 # ============================================================
-# LAYER 4: W(B_4) certificate -- the {det(I-g)} multisets of SM Table SIII (tab:wb4-certificate)
+# LAYER 4: W(B_4) certificate -- the {det(I-g)} multisets of Table SII (tab:wb4-certificate)
 # ============================================================
 # chi_orb and the isolated-fixed-point condition depend only on the multiset
 # {det(I-g)}_{g in G}, so that multiset IS the certificate. The four
@@ -960,7 +948,7 @@ check("unit hexagonal block is non-integral: 2<u,v> = L(1,1)-2 = 1 (odd)",
 # integer arithmetic. (The enumeration establishing that these four are the
 # only classes is substrate_sweep.py in the repository.)
 print(chr(10) + "=" * 70)
-print("LAYER 4: W(B_4) isolated-fixed-point certificate (SM Table SIII, tab:wb4-certificate)")
+print("LAYER 4: W(B_4) isolated-fixed-point certificate (Table SII, tab:wb4-certificate)")
 print("=" * 70)
 
 def _det4(m):

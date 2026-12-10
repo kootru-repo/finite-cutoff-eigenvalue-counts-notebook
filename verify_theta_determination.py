@@ -5,10 +5,10 @@
 # series of Z^4 is Z^4. After polarization and the theta transformation
 # formula the question is a finite one: every even positive definite
 # quaternary Gram matrix of determinant 16 satisfying the Minkowski
-# reduction inequalities (diagonal product <= 4 det = 64, Barnes-Cohn,
-# Mathematika 23 (1976) 156-158) either is 2*I_4 or has kissing number 12.
+# reduction inequalities (diagonal product <= 4 det = 64, Mahler,
+# Nieuw Arch. Wiskd. (2) 22 (1946) 207-212) either is 2*I_4 or has kissing number 12.
 # The script enumerates the reduced box in exact integer arithmetic,
-#   (i)   113 candidates under the Barnes-Cohn product bound, inside a swept
+#   (i)   113 candidates under the Mahler product bound, inside a swept
 #         box of 161 (per-entry diagonal cap 16, a strict superset holding
 #         all reduced forms with margin);
 #   (ii)  the same 161 at per-entry cap 24 (the caps are not load-bearing);
@@ -25,7 +25,7 @@
 #
 # ASCII only. Run: python verify_theta_determination.py ; exit 0 iff all pass.
 
-from itertools import product
+from itertools import permutations, product
 import sys
 import numpy as np
 
@@ -146,7 +146,7 @@ check("C1 swept box, diagonal cap 16: 161 candidates", len(cands16) == 161,
       len(cands16))
 prod64 = [G for G in cands16
           if G[0][0] * G[1][1] * G[2][2] * G[3][3] <= 64]
-check("C1b Barnes-Cohn product bound (<= 4 det = 64): 113 candidates",
+check("C1b Mahler product bound (<= 4 det = 64): 113 candidates",
       len(prod64) == 113, len(prod64))
 cands24 = sweep(24, ordered=True)
 check("C2 diagonal cap 24: same candidate set",
@@ -176,10 +176,18 @@ check("C5c the sequences are those of 2*I_4 (1 form) and A_3+<4> (160)",
       and len(seqs.get(tA34, [])) == 160)
 
 # ------------------------------------------------ (iii) ordering dropped
-cands12u = sweep(12, ordered=False)
+cands12u = sweep(16, ordered=False)
 surv_u = [G for G in cands12u if matches(theta_counts(G, NORM_CAP), TARGET)]
-check("C6 unordered sweep: 833 presentations", len(cands12u) == 833,
-      len(cands12u))
+check("C6 unordered sweep, diagonal cap 16: 833 presentations",
+      len(cands12u) == 833, len(cands12u))
+_ordered = set(cands16)
+def _perm_of_ordered(G):
+    for p in permutations(range(4)):
+        if tuple(tuple(G[p[i]][p[j]] for j in range(4)) for i in range(4)) in _ordered:
+            return True
+    return False
+check("C6b every unordered presentation is a coordinate permutation of one of the 161",
+      all(_perm_of_ordered(G) for G in cands12u))
 check("C7 unordered sweep: every survivor is a 2*I_4 presentation",
       len(surv_u) >= 1 and all(is_2I4(G) for G in surv_u), len(surv_u))
 

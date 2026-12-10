@@ -273,4 +273,4 @@ print("   uniqueness r_Lambda(1)=8 => Lambda=Z^4, the substrate T^4/Z_2 on Z^4")
 print("   is the unique survivor. (Genuine CARAT-catalogue sweep.)")
 import sys
 if __name__ == "__main__":
-    sys.exit(0 if all_z2 and chi8 and parsed >= 200 and noncyclic_ok else 1)
+    sys.exit(0 if all_z2 and chi8 and parsed == 227 and noncyclic_ok else 1)

@@ -513,7 +513,7 @@ for d in range(1, 5):
     check(f"d={d}: chi_orb(T^d/Z_2) = 2^(d-1) = {chi_d}", chi_d == 2**(d-1))
 
 # ============================================================
-# GRAM EIGENVALUE CASCADE (SM Proposition S6.6, prop:gram-cascade)
+# GRAM EIGENVALUE CASCADE (prop:gram-cascade)
 # ============================================================
 print("\n--- Gram eigenvalue cascade ---")
 
@@ -678,10 +678,10 @@ for d in range(2, 9):
 
 
 # ============================================================
-# SUBSTRATE UNIQUENESS (SM Theorem S3.16, thm:substrate; the d >= 5
-# reduction is SM Lemma S3.15, lem:d5-exclusion)
+# SUBSTRATE UNIQUENESS (thm:substrate; the d >= 5
+# reduction is lem:d5-exclusion)
 # ============================================================
-print("\n-- SUBSTRATE UNIQUENESS (SM Theorem S3.16, thm:substrate; d >= 5: Lemma S3.15) --")
+print("\n-- SUBSTRATE UNIQUENESS (thm:substrate; d >= 5: lem:d5-exclusion) --")
 
 def euler_phi(n):
     """Euler's totient function."""
@@ -754,10 +754,10 @@ for d in [6, 8, 10, 12]:
             check(f"Substrate d={d}, Z_{n}: chi_orb = {chi} != 2d = {2*d}",
                   chi != 2 * d)
 
-# Prime-order case of SM Lemma S3.15 (lem:d5-exclusion): Z_p on Z^d with
+# Prime-order case of lem:d5-exclusion: Z_p on Z^d with
 # isolated fixed points has d = k(p-1), chi_orb = (p-1) p^(k-1), so
 # chi_orb = 2d iff p^(k-1) = 2k, whose only solution is p = 2, k = 4.
-print("\n  -- Prime-order case (SM Lemma S3.15): p^(k-1) = 2k --")
+print("\n  -- Prime-order case (lem:d5-exclusion): p^(k-1) = 2k --")
 for p in [2, 3, 5, 7, 11, 13]:
     for k in range(1, 30):
         if p**(k-1) == 2*k:
@@ -795,7 +795,7 @@ for d in range(10, 21):
         if d % euler_phi(n) == 0:
             max_n = max(max_n, n)
     bound = 2**(d-1) / d
-    check(f"Cyclic case (SM Lemma S3.15) d={d}: max n={max_n} < 2^(d-1)/d = {bound:.0f}",
+    check(f"Cyclic case (lem:d5-exclusion) d={d}: max n={max_n} < 2^(d-1)/d = {bound:.0f}",
           max_n < bound)
 
 # ============================================================

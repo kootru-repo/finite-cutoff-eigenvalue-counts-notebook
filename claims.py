@@ -26,7 +26,7 @@ CLAIMS = [
      "Appendix (Computational verification)",
      "removing any one shell k in {2,3,4,5} drops the d = 4 rank below 16"),
     ("NOISE-STABILITY", "verify_deferred.py",
-     "Appendix (Computational verification)",
+     "Supporting check; not a statement of the current paper",
      "full numerical rank under Hermitian noise of relative size 0.1, 0.2, 0.5 "
      "(stability of the computation only)"),
     ("KRAWTCHOUK-DYN", "verify_deferred.py",
@@ -82,16 +82,17 @@ CLAIMS = [
      "Proposition (Green's function at the half-periods)",
      "theta-coefficient identity in exact integers to n = 3000, past the "
      "Sturm bound 512"),
-    ("GREEN-HALF", "verify_spectral_bounds.py",
+    ("GREEN-HALF", "verify_krein.py",
      "Proposition (Green's function at the half-periods)",
-     "closed-form values and the Krawtchouk eigenvalues mu_w"),
+     "closed-form values and the Krawtchouk eigenvalues mu_w (spectral "
+     "radius also in verify_spectral_bounds.py)"),
     ("HEAT-AMPLIFICATION", "verify_deferred.py",
      "Supporting check; not a statement of the current paper",
      "K^X(x_a, x_b, t) = 2 K^T4(x_a, x_b, t) at fixed points, from an "
      "orthonormal basis of L^2(X)"),
     ("DET16", "verify_theta_determination.py",
      "Theorem (Spectral determination of T^4/Z_2)",
-     "113 Barnes-Cohn candidates, 161 in the swept box, kissing 8 vs 12"),
+     "113 forms inside the Mahler bound, 161 in the swept box, kissing 8 vs 12"),
 ]
 
 

@@ -1,6 +1,6 @@
 """
 Fixed-point Gram matrix and Green's function on T^4/Z_2 (the SM
-sections sec:spectral-action and sec:interval).
+sections sec:integrality and sec:interval).
 
 Checks the lattice Green's function values G^(h) at the half-periods,
 their Krawtchouk eigenvalues and spectral radius 8 ln 2/pi^2, the exact

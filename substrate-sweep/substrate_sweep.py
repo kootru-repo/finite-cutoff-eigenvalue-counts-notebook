@@ -138,10 +138,48 @@ print("max chi_orb over |G| >= 3 fixed-point-free subgroups: %.4f (< 8)" % max_c
 print("=> on Z^4, G = Z_2 = {I,-I} is the UNIQUE substrate (exhaustive over W(B_4));")
 print("   all |G|>=3 isolated-fixed-point subgroups have chi_orb < 8.")
 print("   (Other lattices excluded analytically by r_Lambda(1)=8 => Lambda=Z^4.)")
+# ---------------------------------------------------------------------------
+# 5. Conjugacy classes of the isolated-fixed-point subgroups under W(B_4)
+#    (the four rows of the printed certificate table, with class sizes).
+# ---------------------------------------------------------------------------
+inv = [0] * 384
+for _i in range(384):
+    for _j in range(384):
+        if mult[_i][_j] == ID:
+            inv[_i] = _j
+            break
+
+def conjugate(S, w):
+    return frozenset(mult[mult[w][x]][inv[w]] for x in S)
+
+nontrivial = [S for S in fpf_subgroups if len(S) > 1]
+seen = set()
+classes = []
+for S in nontrivial:
+    if S in seen:
+        continue
+    orbit = set(conjugate(S, w) for w in range(384))
+    seen |= orbit
+    dets = tuple(sorted(dimg[x] for x in S))
+    classes.append((len(S), len(orbit), dets, chi_orb(S)))
+classes.sort()
+print()
+print("conjugacy classes of isolated-fixed-point subgroups under W(B_4):")
+for n, size, dets, chi in classes:
+    print("  |G| = %d   class size %2d   chi_orb = %g   det multiset %s" % (n, size, chi, list(dets)))
+EXPECTED_CLASSES = [
+    (2, 1, (0, 16), 8.0),
+    (4, 6, (0, 4, 4, 16), 6.0),
+    (8, 2, (0, 4, 4, 4, 4, 4, 4, 16), 5.0),
+    (8, 12, (0, 2, 2, 2, 2, 4, 4, 16), 4.0),
+]
+classes_ok = (classes == EXPECTED_CLASSES and sum(c[1] for c in classes) == len(nontrivial))
+print("four classes of sizes 1, 6, 2, 12 with the tabulated multisets:", classes_ok)
+
 import sys
 n_iso = len(fpf_subgroups) - 1
 chi_values = sorted(set(round(chi, 9) for n, chi, S in rows))
 print("isolated-fixed-point subgroups:", n_iso, "(paper: 21)")
 print("chi_orb values taken:", chi_values, "(paper: 4, 5, 6, 8)")
 sys.exit(0 if unique and max_chi_ge3 < 8 and n_iso == 21
-         and chi_values == [4.0, 5.0, 6.0, 8.0] else 1)
+         and chi_values == [4.0, 5.0, 6.0, 8.0] and classes_ok else 1)

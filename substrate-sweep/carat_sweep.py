@@ -24,7 +24,10 @@ For each catalogue group G we:
         chi_orb(S) = (1/|S|) sum_{g != I} |det(I - g)|     (det is conjugation-
      invariant, hence basis/lattice-independent),
   3. collect every such S with chi_orb = 8 (the three-sector value
-     137 = 1 + 8 + 128).
+     137 = 1 + 8 + 128),
+  4. record the type of every such S (order and element-order histogram) with
+     its chi_orb, and print the table: the cyclic types, and the non-cyclic
+     types Q_8, Q_12, 2T (chi_orb = 5) and Q_8 x Z_3, Z_3 x| Z_8 (chi_orb = 3).
 
 The result: across all 227 catalogue groups, the ONLY isolated-fixed-point
 subgroup with chi_orb = 8 is Z_2 = {I, -I}. Combined with lattice uniqueness
@@ -34,6 +37,7 @@ Run in the uv venv:  .venv/Scripts/python.exe carat_sweep.py
 """
 import os, glob
 from collections import deque
+from fractions import Fraction
 
 QDIM4 = os.path.join(os.path.dirname(__file__), "carat", "tables",
                      "qcatalog", "dim4")
@@ -139,6 +143,22 @@ def fpf_close(gens, GOOD):
             return None
     return frozenset(S)
 
+def elt_order(g):
+    k, h = 1, g
+    while h != I4:
+        h = matmul(h, g); k += 1
+    return k
+
+# element-order histograms of the non-cyclic groups that can occur
+NONCYCLIC_NAMES = {
+    (8,  ((1, 1), (2, 1), (4, 6))): "Q_8",
+    (12, ((1, 1), (2, 1), (3, 2), (4, 6), (6, 2))): "Q_12",
+    (24, ((1, 1), (2, 1), (3, 8), (4, 6), (6, 8))): "2T",
+    (24, ((1, 1), (2, 1), (3, 2), (4, 6), (6, 2), (12, 12))): "Q_8 x Z_3",
+    (24, ((1, 1), (2, 1), (3, 2), (4, 2), (6, 2), (8, 12), (12, 4))): "Z_3 x| Z_8",
+}
+EXPECTED_NONCYCLIC = {"Q_8": 5, "Q_12": 5, "2T": 5, "Q_8 x Z_3": 3, "Z_3 x| Z_8": 3}
+
 def catalogue_files():
     files = []
     for pat in ("group.*", "min.*", "max.*"):
@@ -154,6 +174,8 @@ files = catalogue_files()
 print("CARAT qcatalog dim-4 generator files:", len(files))
 
 chi8 = []                       # (file, |S|, is Z2={I,-I}?)
+types = {}                      # (|S|, order histogram) -> set of chi_orb values
+order_cache = {}
 parsed = verified = 0
 maxord = 0
 for path in files:
@@ -191,6 +213,14 @@ for path in files:
         chi = sum(abs(det_I_minus(g)) for g in S if g != I4) / len(S)
         if abs(chi - 8) < 1e-9:
             chi8.append((name, len(S), len(S) == 2 and NEG_I4 in S))
+        hist = {}
+        for g in S:
+            if g not in order_cache:
+                order_cache[g] = elt_order(g)
+            hist[order_cache[g]] = hist.get(order_cache[g], 0) + 1
+        key = (len(S), tuple(sorted(hist.items())))
+        types.setdefault(key, set()).add(
+            Fraction(sum(abs(det_I_minus(g)) for g in S if g != I4), len(S)))
 
 # NOTE: the 227th catalogue file is the trivial group (order 1, no order line), so
 # 226 matched = 226/226 non-trivial, not a parse defect.
@@ -209,6 +239,28 @@ for name, n, is_z2 in chi8:
         all_z2 = False
 
 print()
+print("Isolated-fixed-point subgroup types (order, element orders) and chi_orb:")
+noncyclic_found = {}
+types_ok = True
+for (n, hist), chis in sorted(types.items()):
+    cyclic = any(o == n for o, _ in hist)
+    label = "Z_%d" % n if cyclic else NONCYCLIC_NAMES.get((n, hist), "UNIDENTIFIED")
+    if len(chis) != 1 or label == "UNIDENTIFIED":
+        types_ok = False
+    chi_val = sorted(chis)[0]
+    if not cyclic:
+        noncyclic_found[label] = chi_val
+    if n >= 3 and chi_val > 6:
+        types_ok = False
+    print("  %-11s |S|=%-3d chi_orb=%-4s orders=%s"
+          % (label, n, ",".join(str(c) for c in sorted(chis)),
+             " ".join("%d^%d" % (o, c) for o, c in hist)))
+noncyclic_ok = types_ok and noncyclic_found == EXPECTED_NONCYCLIC
+print("Non-cyclic types are exactly Q_8, Q_12, 2T (chi_orb 5) and"
+      " Q_8 x Z_3, Z_3 x| Z_8 (chi_orb 3); every |S| >= 3 has chi_orb <= 6:",
+      noncyclic_ok)
+
+print()
 print("RESULT")
 print("-" * 64)
 print("chi_orb=8 isolated subgroups found: %d (Z_2={I,-I} recurs across the"
@@ -221,4 +273,4 @@ print("   uniqueness r_Lambda(1)=8 => Lambda=Z^4, the substrate T^4/Z_2 on Z^4")
 print("   is the unique survivor. (Genuine CARAT-catalogue sweep.)")
 import sys
 if __name__ == "__main__":
-    sys.exit(0 if all_z2 and chi8 and parsed >= 200 else 1)
+    sys.exit(0 if all_z2 and chi8 and parsed >= 200 and noncyclic_ok else 1)

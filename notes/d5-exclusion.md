@@ -1,8 +1,8 @@
 # No $\chi_{\mathrm{orb}} = 2d$ in dimension five and above
 
 This note repeats, step by step, the proof of the paper's lemma
-(Lemma "No $\chi_{\mathrm{orb}} = 2d$ in dimension five and above"). Each
-numbered step names the check in [`CLAIMS.md`](../CLAIMS.md) that verifies it.
+(Lemma "No $\chi_{\mathrm{orb}} = 2d$ in dimension five and above"). Steps 3
+and 4 name the checks in [`CLAIMS.md`](../CLAIMS.md) that verify them.
 
 **Lemma.** For $d \geq 5$ and $G \subset W(B_d)$ acting on
 $T^d = \mathbb{R}^d/\mathbb{Z}^d$ with isolated fixed points,
@@ -43,7 +43,7 @@ $$\chi_{\mathrm{orb}} = \frac{1}{n} \sum_{m \mid n,\ m > 1}
 \varphi(m)\, \Phi_m(1)^{d/\varphi(m)}.$$
 (Check `D5-CYCLIC-FORMULA`: this formula against a direct sum over the
 group elements, with explicit companion-matrix generators, for
-$d \leq 12$.)
+$d \leq 12$ and every admissible $n \leq 42$.)
 
 Since $\varphi(n) \mid d$ and $\varphi(n) \geq \sqrt{n}$ for
 $n \notin \{2, 6\}$, we have $n \leq d^2$.
@@ -71,6 +71,8 @@ large term.
 
 (Check `D5-THRESHOLDS`: both inequalities from their thresholds to
 $d = 2000$, and they fail just below, so the thresholds are the true ones.)
+Past $d = 2000$ both hold by monotonicity: $2^d/d^3$ increases for
+$d \geq 5$ and $3^{\sqrt{d}}/d^3$ increases for $d \geq 30$.
 
 Below these thresholds every admissible $n \leq d^2$ is checked by
 exhaustion: no $\chi_{\mathrm{orb}} = 2d$ for any even $6 \leq d \leq 320$
@@ -110,14 +112,12 @@ $Q_{32}$, with $\chi_{\mathrm{orb}} = 44, 27, 18$ (check `D5-EXHAUST-D8`;
 also part (C) of `adversarial/verify_substrate_d5plus.py`).
 
 **Cross-check.** `adversarial/verify_substrate_noncyclic.py` sweeps the
-free-action families of Wolf's classification over the even range
-$6 \leq d \leq 24$ (check `D5-EXHAUST-NONCYCLIC`): dicyclic,
-binary polyhedral $2T$, $2O$, $2I$, and $\mathrm{SL}(2, p)$, possibly times a
-coprime cyclic part. This is a superset of the cubic case. In each
-dimension these give finitely many values of $\chi_{\mathrm{orb}}$, each
-independent of the order of the cyclic part. For example,
+free-action families of Wolf's classification at
+$d = 8, 12, 16, 20, 24$ (check `D5-EXHAUST-NONCYCLIC`): dicyclic,
+binary polyhedral $2T$, $2O$, $2I$, and $\mathrm{SL}(2, p)$. This is a
+superset of the cubic case. At $d = 4$, for example,
 $\chi_{\mathrm{orb}} = 5$ for every dicyclic $Q_{4k}$ in its free
-four-dimensional representation. The groups $2O$ and $2I$ first act
+four-dimensional representation, whatever its order. The groups $2O$ and $2I$ first act
 crystallographically at $d = 8$, where the icosian action of $2I$ on the
 $E_8$ lattice gives $\chi_{\mathrm{orb}} = 25 \neq 16$.
 

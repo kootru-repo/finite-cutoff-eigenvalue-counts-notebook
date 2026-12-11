@@ -1,6 +1,6 @@
 """
-Fixed-point Gram matrix and Green's function on T^4/Z_2 (the SM
-sections sec:integrality and sec:interval).
+Fixed-point Gram matrix and Green's function on T^4/Z_2 (sections
+sec:integrality and sec:interval).
 
 Checks the lattice Green's function values G^(h) at the half-periods,
 their Krawtchouk eigenvalues and spectral radius 8 ln 2/pi^2, the exact
@@ -8,7 +8,7 @@ vanishing of the off-diagonal mu_2 (theta identity), theta identities,
 gap protection numerics, and the K*(d) saturation dictionary for
 d = 2..8, the closed form K*(d) = max(5, d), the eigenvalue
 factorization, and the inversion-rigidity windows on Z^(d-1)+Z(m) for
-d = 2, 3 (SM prop:integral-inversion). Requires mpmath.
+d = 2, 3 (prop:integral-inversion). Requires mpmath.
 """
 
 from mpmath import (mp, mpf, pi, exp, quad, jtheta, re, gamma as Gamma,
@@ -74,9 +74,8 @@ def compute_Zh(h, t_max=40):
     The [0,1] piece is mapped to [1, inf) by theta inversion
     (theta3(1/u) = sqrt(u) theta3(u), theta4(1/u) = sqrt(u) theta2(u)):
       int_0^1 [t4^h t3^{4-h} - 1] dt = int_1^inf t2^h t3^{4-h} du - 1.
-    No lower cutoff: the old truncation at t = 0.001 dropped -0.001*pi
-    from each Z^(h), h >= 1 (the integrand tends to -1 at t = 0),
-    inflating each G^(h) by exactly 1/(4000 pi)."""
+    No lower cutoff is needed (the integrand tends to -1 at t = 0, so a
+    cutoff at t = eps would shift each Z^(h), h >= 1, by eps*pi)."""
     def integrand_tail(t):
         q = exp(-pi * t)
         t3 = re(jtheta(3, 0, q))
@@ -173,9 +172,6 @@ flush_print()
 # mu_2 is the w=2 off-diagonal eigenvalue: mu_2 = -2*G^(2) + G^(4).
 # The identity theta3(q)*theta4(q) = theta4(q^2)^2 gives
 # Z^(2)(1) = Z^(4)(1)/2 exactly, so mu_2 = 0 (THEOREM).
-# The retired expected value -1/(4000*pi) was the quadrature-cutoff
-# artifact of the old t >= 0.001 truncation (each G^(h>=1) inflated by
-# 1/(4000*pi), and K_2 sums those inflations to -1).
 mu_2_exact = mpf(0)
 mu_2_computed = mu[2]
 
@@ -224,14 +220,13 @@ check("Z^(1) - Z^(3) = pi",
       abs(id1 - pi) < 1e-10,
       f"Z1 - Z3 = {float(id1):.15f}, pi = {float(pi):.15f}")
 
-# 2*Z2 - Z4 = 0 exactly (theta3*theta4 = theta4(q^2)^2; the old expected
-# value pi/1000 was the t >= 0.001 quadrature-cutoff artifact)
+# 2*Z2 - Z4 = 0 exactly (theta3*theta4 = theta4(q^2)^2)
 id2 = 2*Zh[2] - Zh[4]
 check("2*Z^(2) - Z^(4) = 0 (exact theta identity)",
       abs(id2) < 1e-10,
       f"2Z2 - Z4 = {float(id2):.15f}")
 
-# 2*Z1 - Z2 = pi exactly (old expected 1001*pi/1000 carried the artifact)
+# 2*Z1 - Z2 = pi exactly
 id3 = 2*Zh[1] - Zh[2]
 check("2*Z^(1) - Z^(2) = pi (exact theta identity)",
       abs(id3 - pi) < 1e-10,
@@ -317,13 +312,12 @@ check("Condition number = max/min = 4",
 # Spectral gap: shells k=5 and k=6
 r4_5 = r4_shell(5)
 r4_6 = r4_shell(6)
-gap_width = 6 - 5  # consecutive integer shells
+gap_width = min(k for k in range(6, 12) if r4_shell(k) > 0) - 5
 flush_print(f"\n  r_4(5) = {r4_5} (shell K* occupied)")
 flush_print(f"  r_4(6) = {r4_6} (next shell occupied)")
-flush_print(f"  Gap width = {gap_width} (integer spacing)")
 
 check("Shell K*=5 is occupied (r_4(5) = 48 > 0)", r4_5 > 0)
-check("Gap width = 1 (consecutive integer shells)", gap_width == 1)
+check("Shell K*+1=6 is occupied (r_4(6) > 0)", r4_6 > 0)
 
 # Gap protection bound: perturbation from shell k=6 cannot change rank
 # because min eigenvalue (64) >> number of new modes per sector
@@ -439,7 +433,7 @@ flush_print()
 
 
 # ============================================================
-# INTEGRAL INVERSION RIGIDITY (SM prop:integral-inversion).
+# INTEGRAL INVERSION RIGIDITY (prop:integral-inversion).
 # Inversion on an integral lattice: alignment r(1) = 2^(d-1) holds only on
 # Z+Z(m) (d=2), Z^2+Z(m) (d=3), Z^4 (d=4); at d = 2, 3 the dynamical window
 # at the saturation cutoff K* exceeds |Fix|*chi = 2^(2d-1). Exact enumeration.
@@ -467,8 +461,8 @@ for _m in range(2, 13):
           _r1 == 4 and _K == max(5, _m + 2) and _w > 32)
 for _m in range(2, 13):
     _r1, _K, _w = _window_at_kstar(2, lambda n, m=_m: n[0] ** 2 + m * n[1] ** 2, 9)
-    check(f"d=2 Z+Z({_m}): r(1) = 2 = chi_orb aligned, K* = {_K} >= 9, window {_w} > 8",
-          _r1 == 2 and _K is not None and _K >= 9 and _w > 8)
+    check(f"d=2 Z+Z({_m}): r(1) = 2 = chi_orb aligned, K* = {_K} = max(9,m+1), window {_w} > 8",
+          _r1 == 2 and _K == max(9, _m + 1) and _w > 8)
 _A = lambda x: sum(1 for a in range(-4, 5) for b in range(-4, 5) if a * a + b * b <= x)
 check("closed-form lower bound: A(5) - 5 + 18 = 34 > 32 (d=3), A(1)=5, A(2)=9",
       (_A(5), _A(1), _A(2)) == (21, 5, 9) and _A(5) - 5 + 18 == 34)

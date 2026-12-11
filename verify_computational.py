@@ -1,14 +1,13 @@
 """
-Computational Verification for the SM computational section
-============================================================
+Computational verification (sec:computational)
+==============================================
 Implements Test A (spectral resolution thresholds) and Test B
-(crystallographic resolution interpretation) as described in
-the Supplementary material's computational-verification section
-(sec:computational; S8 in the current numbering).
+(crystallographic resolution interpretation) of the appendix on
+computational verification (sec:computational).
 
 Requires only numpy. Run: python verify_computational.py
 
-Reproduces the section's tables and all intermediate checks.
+Reproduces the section's values and all intermediate checks.
 """
 
 import numpy as np
@@ -288,7 +287,7 @@ def main():
 
     results_a = test_a([2, 3, 4, 5])
 
-    # SM computational-section table (spectral resolution thresholds)
+    # Spectral resolution thresholds (prop:kstar-general)
     print(f"\n  {'d':>2} | {'|Fix|':>5} | {'chi':>4} | {'K*':>3} | "
           f"{'N_d(K*)':>8} | {'3-sec':>5} | {'r(1)=chi':>8} | {'Gap':>6}")
     print(f"  {'-'*2}-+-{'-'*5}-+-{'-'*4}-+-{'-'*3}-+-"
@@ -392,8 +391,7 @@ def main():
     # the w=2 eigenvalue. For the off-diagonal (h=1..4 only) Green's
     # function the exact value is mu_2 = -2*G^(2) + G^(4) = 0 (THEOREM,
     # theta3*theta4 = theta4(q^2)^2; checked in verify_krein.py and
-    # verify_spectral_bounds.py). The retired expected value -1/(4000*pi)
-    # was a quadrature-cutoff artifact of the old numerical check.
+    # verify_spectral_bounds.py).
     # K_h(w=2; 4) for h=0..4 gives the Krawtchouk coefficients for sector w=2
     K_at_w2 = [krawtchouk_poly(h, 2, 4) for h in range(5)]
     check(f"[K_h(2;4)] = {K_at_w2} (annihilates h=1,3)",

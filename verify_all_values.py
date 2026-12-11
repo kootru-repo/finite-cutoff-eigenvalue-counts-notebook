@@ -3,7 +3,9 @@ Definitive machine verification of EVERY load-bearing value in the paper.
 Each value is recomputed from first principles (exact lattice enumeration,
 closed forms, high-precision mpmath, cyclotomic roots) and asserted against
 what the paper prints; the final section runs the standalone scripts as a
-subprocess proof of the values that need heavy machinery.
+subprocess proof of the values that need heavy machinery. No check compares
+two typed constants: every left side is enumerated, built from explicit
+group elements, or integrated numerically. Exits nonzero if any check fails.
 
 Run: python verify_all_values.py
 ASCII only. Deps: numpy, mpmath, sympy.
@@ -15,8 +17,10 @@ import os
 import sys
 import numpy as np
 import mpmath as mp
+from fractions import Fraction
 from sympy import totient
 from sympy import Rational
+from sympy import Matrix as SymMatrix, eye as sym_eye
 
 mp.mp.dps = 40
 PASS = 0
@@ -63,7 +67,9 @@ chk("N_4(k) k=0..5 = (1,9,33,65,89,137)", tuple(N4[:6]), (1, 9, 33, 65, 89, 137)
 chk("N_4(6)=233", N4[6], 233)
 chk("N_4(7)=297", N4[7], 297)
 chk("N_4(8)=321", N4[8], 321)
-chk("decomposition 137 = 1+8+128", 1 + 8 + 128, 137)
+chk("decomposition (r_4(0), r_4(1), sum r_4(2..5)) = (1, 8, 128), total N_4(5)",
+    (r4[0], r4[1], sum(r4[2:6]), r4[0] + r4[1] + sum(r4[2:6])),
+    (1, 8, 128, N4[5]))
 chk("sum_{k=2..5} r_4(k) = 128 = |Fix|*chi", sum(r4[2:6]), 128)
 # N_d(5) for d=2..5
 for d, want in [(2, 21), (3, 57), (4, 137), (5, 333)]:
@@ -86,8 +92,13 @@ leg = [k for k in range(1, 64) if all(a * a + b * b + cc * cc != k
 chk("Legendre exceptions <=63", leg, [7, 15, 23, 28, 31, 39, 47, 55, 60, 63])
 
 # (r_d(1), chi_orb) dimensional table d=1..8
-rd1 = [2 * d for d in range(1, 9)]
-chiorb = [2 ** (d - 1) for d in range(1, 9)]
+# r_d(1): the unit shell of Z^d, enumerated. chi_orb of {I, -I} on T^d:
+# (1/2) det(I - (-I)), exact determinant.
+def det_I_minus(g):
+    g = SymMatrix(g)
+    return int((sym_eye(g.shape[0]) - g).det())
+rd1 = [shells(d, 1).get(1, 0) for d in range(1, 9)]
+chiorb = [det_I_minus((-sym_eye(d)).tolist()) // 2 for d in range(1, 9)]
 chk("r_d(1)=2d d=1..8", tuple(rd1), (2, 4, 6, 8, 10, 12, 14, 16))
 chk("chi_orb=2^(d-1) d=1..8", tuple(chiorb), (1, 2, 4, 8, 16, 32, 64, 128))
 chk("2d=2^(d-1) unique at d=4",
@@ -179,25 +190,66 @@ def chi_cyclic(n):
 for n, want in [(2, 8), (3, 6), (4, 6), (5, 4), (6, 6), (8, 4), (10, 4), (12, 4)]:
     chk("chi_orb(Z_%d) = %d (Kawasaki, faithful action)" % (n, want),
         chi_cyclic(n), want)
-chk("det(I-(-I)) = 2^4 = 16", 2 ** 4, 16)
-# order-3 extremal det = Phi_3(1)^2 = 9  (Phi_3(1) = 1+1+1 = 3)
-chk("order-3 extremal det(I-g)=9=Phi_3(1)^2", 3 ** 2, 9)
-chk("|W(B_4)| = 2^4*4! = 384", 2 ** 4 * math.factorial(4), 384)
-chk("|W(F_4)| = 1152 = 2^7*3^2", 2 ** 7 * 3 ** 2, 1152)
-# kissing numbers via lattice minimal vectors
-def kissing_Zn(d):  # Z^d
-    return 2 * d
-chk("kissing Z^4 = 8", kissing_Zn(4), 8)
-# D_4 kissing = 24 (roots), A_4 = 20, A_2xA_2=12, A_2xZ^2=10, A_3xZ=14
-chk("kissing D_4 = 24 (d(d-1)*2)", 2 * 4 * (4 - 1), 24)
-chk("kissing A_4 = 20 = n(n+1), n=4", 4 * (4 + 1), 20)
-chk("kissing A_2xA_2 = 12 = 6+6", 6 + 6, 12)
-chk("kissing A_2xZ^2 = 10 = 6+4", 6 + 4, 10)
-chk("kissing A_3xZ = 14 = 12+2", 12 + 2, 14)
-# integrality impostor counts
-chk("Z_3 impostor 1+6+9*6 = 61", 1 + 6 + 9 * 6, 61)
-chk("Z_2 impostor decomposition 1+8+128 = 137", 1 + 8 + 128, 137)
-chk("A_2^3 (d=6) min-vectors r(1) = 18 = 3*6", 3 * 6, 18)
+chk("det(I-(-I)) = 16 on T^4 (exact determinant)",
+    det_I_minus((-sym_eye(4)).tolist()), 16)
+# order-3 element diag(C3, C3), C3 the companion matrix of Phi_3
+C3 = [[0, -1], [1, -1]]
+G3 = [[0, -1, 0, 0], [1, -1, 0, 0], [0, 0, 0, -1], [0, 0, 1, -1]]
+chk("order-3 extremal det(I-g) = 9 for g = diag(C3, C3), g^3 = I",
+    (det_I_minus(G3), (SymMatrix(G3) ** 3) == sym_eye(4)), (9, True))
+
+# Group orders by closure of explicit generators (exact rational matrices).
+def closure(gens):
+    n = len(gens[0])
+    I = tuple(tuple(Fraction(int(i == j)) for j in range(n)) for i in range(n))
+    S, frontier = {I}, [I]
+    while frontier:
+        a = frontier.pop()
+        for g in gens:
+            p = tuple(tuple(sum(a[i][k] * g[k][j] for k in range(n))
+                            for j in range(n)) for i in range(n))
+            if p not in S:
+                S.add(p)
+                frontier.append(p)
+    return S
+def fmat(rows):
+    return tuple(tuple(Fraction(x) for x in r) for r in rows)
+B4_GENS = [fmat([[-1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]]),   # sign change
+           fmat([[0, 1, 0, 0], [1, 0, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]]),    # transposition
+           fmat([[0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1], [1, 0, 0, 0]])]    # 4-cycle
+HALF = Fraction(1, 2)
+# reflection in the root (1,1,1,1)/2 of F_4: I - J/2
+F4_REFL = tuple(tuple(Fraction(int(i == j)) - HALF for j in range(4)) for i in range(4))
+chk("|W(B_4)| = 384 (closure of signed-permutation generators)",
+    len(closure(B4_GENS)), 384)
+chk("|W(F_4)| = 1152 (closure of W(B_4) and the reflection in (1,1,1,1)/2)",
+    len(closure(B4_GENS + [F4_REFL])), 1152)
+
+# kissing numbers: minimal vectors enumerated in a box, exact integer norms
+def kissing(dim, norm, member=lambda v: True, box=1):
+    counts = {}
+    for v in itertools.product(range(-box, box + 1), repeat=dim):
+        if member(v):
+            q = norm(v)
+            if q > 0:
+                counts[q] = counts.get(q, 0) + 1
+    return counts[min(counts)]
+sq = lambda v: sum(x * x for x in v)
+hexn = lambda a, b: a * a + a * b + b * b
+chk("kissing Z^4 = 8", kissing(4, sq), 8)
+chk("kissing D_4 = 24", kissing(4, sq, lambda v: sum(v) % 2 == 0), 24)
+chk("kissing A_4 = 20", kissing(5, sq, lambda v: sum(v) == 0), 20)
+chk("kissing A_2xA_2 = 12 (equal scaling)",
+    kissing(4, lambda v: hexn(v[0], v[1]) + hexn(v[2], v[3])), 12)
+chk("kissing A_2xZ^2 = 10 (equal scaling)",
+    kissing(4, lambda v: hexn(v[0], v[1]) + v[2] ** 2 + v[3] ** 2), 10)
+# A_3 = {v in Z^4 : sum v = 0} has minimal norm 2; Z is scaled to match
+chk("kissing A_3xZ = 14 (equal scaling)",
+    kissing(5, lambda v: sq(v[:4]) + 2 * v[4] ** 2, lambda v: sum(v[:4]) == 0), 14)
+chk("A_2^3 (d=6) min-vectors r(1) = 18",
+    kissing(6, lambda v: hexn(v[0], v[1]) + hexn(v[2], v[3]) + hexn(v[4], v[5])), 18)
+# (The impostor counts 61 and 137 of the integrality boundary are computed
+# in classify_crystallographic.py and adversarial/verify_integrality_boundary.py.)
 # substrate d>=5 thresholds
 chk("2^d/d^2 > 2d first at d=12",
     min(d for d in range(5, 40) if 2 ** d / d ** 2 > 2 * d), 12)
@@ -213,11 +265,8 @@ print("D. ANALYTIC CONSTANTS (high-precision mpmath / closed forms)")
 print("=" * 78)
 pi = mp.pi
 ln2 = mp.log(2)
-chk("Z_4(1)/(4pi^2) = -2 ln2/pi^2 ~ -0.140",
-    (-8 * ln2) / (4 * pi ** 2), -2 * ln2 / pi ** 2, tol=1e-9)
-chk("Epstein Green value ~ -0.140", -2 * ln2 / pi ** 2, mp.mpf("-0.140"), tol=5e-4)
-
-# Z^(h)(1) by numeric integration (h>=1) vs closed form; h=0 = Epstein -8ln2
+# Z^(h)(1) by numeric integration vs closed form. h >= 1: inversion-split
+# integral; h = 0: the Poisson-regularised integral pi*(2*int_1^inf(th3^4-1) - 2).
 def th2(t): return mp.jtheta(2, 0, mp.e ** (-pi * t))
 def th3(t): return mp.jtheta(3, 0, mp.e ** (-pi * t))
 def th4(t): return mp.jtheta(4, 0, mp.e ** (-pi * t))
@@ -228,22 +277,25 @@ def Zh_num(h):
     return pi * (mp.quad(f1, [1, mp.inf]) + mp.quad(f2, [1, mp.inf]))
 Zcf = {0: -8 * ln2, 1: (pi - 2 * ln2) / 2, 2: -2 * ln2,
        3: (-pi - 2 * ln2) / 2, 4: -4 * ln2}
+Znum = {0: pi * (2 * mp.quad(lambda t: th3(t) ** 4 - 1, [1, mp.inf]) - 2)}
+chk("Z^(0)(1) numeric == closed form -8 ln2", Znum[0], Zcf[0], tol=1e-6)
+chk("Green value Z^(0)(1)/(4pi^2) numeric ~ -0.140",
+    Znum[0] / (4 * pi ** 2), mp.mpf("-0.140"), tol=5e-4)
 for h in (1, 2, 3, 4):
-    chk("Z^(%d)(1) numeric == closed form" % h, Zh_num(h), Zcf[h], tol=1e-6)
-chk("Z^(2)(1) = -2 ln2", Zcf[2], -2 * ln2, tol=1e-30)
-chk("Z^(4)(1) = -4 ln2", Zcf[4], -4 * ln2, tol=1e-30)
-chk("2 Z^(1) - Z^(2) = pi", 2 * Zcf[1] - Zcf[2], pi, tol=1e-30)
-chk("Z^(1) - Z^(3) = pi", Zcf[1] - Zcf[3], pi, tol=1e-30)
+    Znum[h] = Zh_num(h)
+    chk("Z^(%d)(1) numeric == closed form" % h, Znum[h], Zcf[h], tol=1e-6)
+chk("2 Z^(1) - Z^(2) = pi (numeric values)", 2 * Znum[1] - Znum[2], pi, tol=1e-6)
+chk("Z^(1) - Z^(3) = pi (numeric values)", Znum[1] - Znum[3], pi, tol=1e-6)
 
-# mu_w from G^(h)=Z^(h)(1)/(4pi^2) and Krawtchouk numbers
-Gcf = [Zcf[h] / (4 * pi ** 2) for h in range(5)]
+# mu_w from the numeric G^(h)=Z^(h)(1)/(4pi^2) and Krawtchouk numbers
+Gcf = [Znum[h] / (4 * pi ** 2) for h in range(5)]
 def Kraw(h, w, d=4):
     return sum((-1) ** j * math.comb(w, j) * math.comb(d - w, h - j)
                for j in range(0, h + 1) if 0 <= h - j <= d - w)
 mu = [sum(Gcf[h] * Kraw(h, w) for h in range(5)) for w in range(5)]
 printed_mu = [-0.5618, 0.0889, -0.1405, -0.2294, -0.2809]
 for w in range(5):
-    chk("mu_%d = %.4f" % (w, printed_mu[w]), mu[w], printed_mu[w], tol=5e-4)
+    chk("mu_%d = %.4f" % (w, printed_mu[w]), mu[w], printed_mu[w], tol=5e-5)
 
 print()
 print("=" * 78)
@@ -254,7 +306,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 SS = os.path.join(ROOT, "substrate-sweep")
 ADV = os.path.join(ROOT, "adversarial")
 for label, cwd, script in [
-    ("227 crystal classes + chi=8<=>Z_2 (carat_sweep.py)", SS, "carat_sweep.py"),
+    ("CARAT chi_orb certificate, chi=8<=>Z_2 (carat_sweep.py)", SS, "carat_sweep.py"),
     ("W(B_4)=384 sweep, Z_2 unique (substrate_sweep.py)", SS, "substrate_sweep.py"),
     ("Q_8/Q_12/2T=5, icosian T^8/2I=25 (verify_substrate_noncyclic.py)", ADV, "verify_substrate_noncyclic.py"),
     ("cone-tip self-adjointness and kernel checks (verify_krein.py)", ROOT, "verify_krein.py"),
@@ -274,3 +326,4 @@ print()
 print("=" * 78)
 print("RESULTS: %d passed, %d failed" % (PASS, FAIL))
 print("=" * 78)
+sys.exit(1 if FAIL else 0)

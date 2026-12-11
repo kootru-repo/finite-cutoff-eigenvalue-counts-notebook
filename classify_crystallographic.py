@@ -9,7 +9,7 @@ Three layers of uniqueness:
   Layer 1: Holonomy group selection (chi_orb = 8 forces G = Z_2)
   Layer 2: Lattice selection (r_Lambda(1) = 8 forces Lambda = Z^4)
   Layer 3: Abelian non-cyclic and dihedral groups (non-isolated fixed points)
-  Layer 5: Maximal orbifold Euler characteristic (SM lem:chi-max):
+  Layer 5: Maximal orbifold Euler characteristic (lem:chi-max):
            wedge^2 kernel on W(B_4), invariant-sum = Lefschetz, max chi = 8
 
 The complete classification over the 227 point-group classes of GL(4,Z)
@@ -21,7 +21,7 @@ Q_8, by Layer 4 below.
 
 Reference: Brown-Bulow-Neubuser-Wondratschek-Zassenhaus (1978)
 
-Run: C:\\Python313\\python.exe classify_crystallographic.py
+Run: python classify_crystallographic.py
 """
 
 import math
@@ -245,7 +245,7 @@ print("\n  Groups with isolated fixed points on T^4:")
 print(f"  {'Group':>8}  {'|G|':>4}  {'chi_orb':>8}  {'= 8?':>5}  {'Lattice':>12}")
 print("  " + "-" * 50)
 
-# Known values (verified in Supplementary material Table SI, tab:groups)
+# Known values (tab:groups)
 group_data = [
     ("Z_2",  2,  8, "Z^4"),
     ("Z_3",  3,  6, "A_2 x A_2"),
@@ -259,7 +259,7 @@ group_data = [
 ]
 
 for name, order, chi, lattice in group_data:
-    computed = chi_orb_Zn(order) if name != "Q_8" else 5
+    computed = chi_orb_Zn(order) if name != "Q_8" else None
     match = "YES" if chi == 8 else "no"
     print(f"  {name:>8}  {order:>4}  {chi:>8}  {match:>5}  {lattice:>12}")
     if name != "Q_8":
@@ -270,9 +270,33 @@ for name, order, chi, lattice in group_data:
 # 6 order-4 elements (i,j,k,-i,-j,-k): each has eigenvalues {i,-i,i,-i} or
 # permutations, |det(I-g)| = 4 for each. One element = -I: |det(I-g)| = 16.
 # chi_orb = (1/8)*(6*4 + 1*16) = (24+16)/8 = 40/8 = 5.
-chi_orb_Q8 = (6 * 4 + 1 * 16) // 8
-check(f"chi_orb(Q_8) = {chi_orb_Q8} (Kawasaki: (6*4+16)/8)",
-      chi_orb_Q8 == 5)
+def _q8_chi_orb():
+    import numpy as _qnp
+    qi = _qnp.array([[0, -1, 0, 0], [1, 0, 0, 0],
+                     [0, 0, 0, -1], [0, 0, 1, 0]])
+    qj = _qnp.array([[0, 0, -1, 0], [0, 0, 0, 1],
+                     [1, 0, 0, 0], [0, -1, 0, 0]])
+    elems = {tuple(_qnp.eye(4, dtype=int).flatten())}
+    frontier = list(elems)
+    while frontier:
+        new = []
+        for e in frontier:
+            m = _qnp.array(e).reshape(4, 4)
+            for g in (qi, qj):
+                t = tuple((m @ g).flatten())
+                if t not in elems:
+                    elems.add(t)
+                    new.append(t)
+        frontier = new
+    total = 0
+    for e in elems:
+        m = _qnp.array(e).reshape(4, 4)
+        total += int(round(abs(_qnp.linalg.det(_qnp.eye(4) - m))))
+    return len(elems), total // len(elems), total % len(elems)
+
+_q8_order, chi_orb_Q8, _q8_rem = _q8_chi_orb()
+check(f"chi_orb(Q_8) = {chi_orb_Q8} (Kawasaki sum over the built group)",
+      _q8_order == 8 and _q8_rem == 0 and chi_orb_Q8 == 5)
 
 print()
 check("LAYER 1 RESULT: Only Z_2 achieves chi_orb = 8",
@@ -622,7 +646,7 @@ print("  full rank is necessary but not sufficient for the three-sector")
 print("  decomposition. The first-shell condition r(1) = chi_orb is the")
 print("  additional constraint that Z_3 fails.\n")
 
-chi_orb_z3 = 6
+chi_orb_z3 = chi_orb_Zn(3)
 n_fix_z3 = 9  # |Fix(Z_3 on T^4)| = 3^2 = 9
 
 print(f"  chi_orb(Z_3) = {chi_orb_z3} (required: 8)")
@@ -657,15 +681,13 @@ print("=" * 70)
 check("Z_2 on Z^4: r(1) = 8 = chi_orb", r_Z4(1) == 8)
 check("N_4(5) = 137 (three-sector decomposition)",
       N_lattice(r_Z4, 5) == 137)
-check("137 = 1 + 8 + 128 = b_0 + chi_orb + |Fix|*chi_orb",
-      1 + 8 + 128 == 137)
 
 # All alternatives fail
 check("All Z_n (n>=3) have chi_orb <= 6 < 8",
       all(chi_orb_Zn(n) <= 6 for n in [3, 4, 5, 6, 8, 10, 12]))
 
 # Kissing numbers (minimal-shell multiplicity, scale-invariant) - these are the
-# exact values reported in the SM substrate selection (lattice selection layer).
+# exact values of the lattice-selection step (lem:unit-shell).
 # Only Z^4 has kissing = chi_orb = 8; the reducible competitors cannot reach 8
 # at ANY relative scaling of their factors.
 from itertools import product as _iproduct
@@ -709,7 +731,7 @@ check("two-block products miss kissing 8 ({6,12} and {2,12,14})",
 # The kissing test alone is therefore weaker than the integral one; the
 # INTEGRALITY BOUNDARY section below shows this case even reproduces the
 # full count pattern (N = 137) and is excluded only by Gram integrality
-# (SM, Lemma unit-shell / Remark integrality-boundary).
+# (lem:unit-shell, rem:integrality-boundary).
 check("A_2+Z+Z(c) reaches kissing 8 at aligned scaling (6+2)",
       kiss_A2 + kiss_Z1 == 8)
 check("only Z^4 has kissing = 8 among the irreducible substrate candidates",
@@ -718,7 +740,7 @@ check("only Z^4 has kissing = 8 among the irreducible substrate candidates",
 
 # ============================================================
 # INTEGRALITY BOUNDARY
-# (SM: Lemma unit-shell, Remark integrality-boundary)
+# (lem:unit-shell, rem:integrality-boundary)
 # ============================================================
 print("\n" + "=" * 70)
 print("INTEGRALITY BOUNDARY: unit-shell splitting + tuned coincidences")
@@ -772,7 +794,26 @@ def _neg(M):
     return tuple(tuple(-x for x in row) for row in M)
 
 
+def _unit_orbit_sizes(M):
+    """Sizes of the <M>-orbits on the 2k unit vectors +-e_i."""
+    k = len(M)
+    units = [tuple(s if i == j else 0 for j in range(k))
+             for i in range(k) for s in (1, -1)]
+    seen, sizes = set(), []
+    for u in units:
+        if u in seen:
+            continue
+        orb, v = set(), u
+        while v not in orb:
+            orb.add(v)
+            v = tuple(sum(M[i][j] * v[j] for j in range(k)) for i in range(k))
+        seen |= orb
+        sizes.append(len(orb))
+    return sizes
+
+
 _odd_ok, _ord4_ok, _ord8_ok = True, True, True
+_ord4_tested = 0
 for _k in range(1, 6):
     for _p in _perms(range(_k)):
         for _signs in iproduct((1, -1), repeat=_k):
@@ -783,8 +824,15 @@ for _k in range(1, 6):
                 _odd_ok = False
             if o == 4 and not _has_plus1(M):
                 M2 = _matmul(M, M)
-                if not _has_plus1(M2) and M2 != _neg(_identity(_k)):
-                    _ord4_ok = False
+                if not _has_plus1(M2):
+                    # isolated element of order 4 (M^3 = M^-1 shares the
+                    # eigenvalue test with M): lem:unit-shell (b) says the
+                    # <M>-orbits on the 2k unit vectors all have size 4,
+                    # so that 4 divides r(1) = 2k.
+                    _ord4_tested += 1
+                    if (any(s != 4 for s in _unit_orbit_sizes(M))
+                            or (2 * _k) % 4 != 0):
+                        _ord4_ok = False
             if o == 8 and not _has_plus1(M):
                 M2 = _matmul(M, M)
                 M4 = _matmul(M2, M2)
@@ -793,12 +841,13 @@ for _k in range(1, 6):
                         _ord8_ok = False
 check("every odd-order (>=3) signed permutation (k<=5) has a +1 eigenvalue",
       _odd_ok)
-check("isolated order-4 signed permutations have M^2 = -I (so 4 | r(1))",
-      _ord4_ok)
+check(f"isolated order-4 signed permutations (k<=5, {_ord4_tested} elements): "
+      "every orbit on the unit vectors has size 4, so 4 | r(1)",
+      _ord4_ok and _ord4_tested > 0)
 check("isolated order-8 signed permutations have M^4 = -I, 4 | k (so 8 | r(1))",
       _ord8_ok)
-check("unit-shell parity: r(1) even excludes Q_8 and 2T (chi_orb = 5)",
-      5 % 2 == 1)
+check("unit-shell parity: r(1) even excludes Q_8 (chi_orb odd)",
+      chi_orb_Q8 % 2 == 1)
 check("unit shells of integral lattices: Z^4 -> 8, D_4 -> 0 (even lattice)",
       r_Z4(1) == 8 and r_D4(1) == 0)
 
@@ -853,10 +902,21 @@ _r1, _K, _w = z3_hex_family(1)
 check("Z_3 symmetric metric (m=1) fails the static test: r(1) = 12 != 6",
       _r1 == 12)
 
-_LOESCH = sorted(_loeschian_classes(220))
-_tail_ok = all(6 * sum(1 for q in _LOESCH if 3 <= q <= _m) + 6 > 54
-               for _m in range(21, 201))
-check("Z_3 tail m in [21,200]: window > 54 (K* >= m bound)", _tail_ok)
+# Tail m in [21, 200]: the actual saturation cutoff and window, from the
+# same family function with a cap that reaches saturation (K* = m + 1
+# throughout this range, so m + 12 is ample; a cap that fell short would
+# return K* = None and fail the check).
+_tail_ok, _tail_min, _tail_gap = True, None, set()
+for _m in range(21, 201):
+    _r1, _K, _w = z3_hex_family(_m, qmax=_m + 12)
+    if _K is None or _r1 != 6 or _K < _m or _w <= 54:
+        _tail_ok = False
+        continue
+    _tail_min = _w if _tail_min is None else min(_tail_min, _w)
+    _tail_gap.add(_K - _m)
+check(f"Z_3 tail m in [21,200]: computed K* >= m and window > 54 at every m "
+      f"(smallest window {_tail_min}; K* - m in {sorted(_tail_gap)})",
+      _tail_ok and _tail_min is not None)
 
 
 def z2_impostor(m, qmax=None):
@@ -906,7 +966,7 @@ _r1, _K, _w = z2_impostor(5)
 check("Z_2 impostor detail: r(1)=8, K*=7, window=128, N=137",
       (_r1, _K, _w) == (8, 7, 128) and 1 + _r1 + _w == 137)
 
-# First-shell determination corollary (SM): the impostor matches the pair
+# First-shell determination (cor:first-shell-determination): the impostor matches the pair
 # (lambda_1, m_1) = (1, 4) of T^4/Z_2 but the two orbifolds separate at the
 # second eigenvalue, r_M(2) = 12 against r_{Z^4}(2) = 24 (m_2 = 6 vs 12).
 def _r_M(m, k):
@@ -933,13 +993,13 @@ check("first-shell determination: impostor matches (1,4) via r_M(1)=8, "
 # Polarisation of the unit Loeschian form: 2<u,v> = L(u+v)-L(u)-L(v).
 # For the unit vectors (1,0),(0,1): L(1,1)-1-1 = 1, an ODD integer, so
 # <u,v> = 1/2: the unit-normalised hexagonal block is not integral, and
-# SM Lemma unit-shell excludes both families over integral lattices.
+# lem:unit-shell excludes both families over integral lattices.
 _L = lambda a, b: a * a + a * b + b * b
 check("unit hexagonal block is non-integral: 2<u,v> = L(1,1)-2 = 1 (odd)",
       _L(1, 1) - _L(1, 0) - _L(0, 1) == 1)
 
 # ============================================================
-# LAYER 4: W(B_4) certificate -- the {det(I-g)} multisets of Table SII (tab:wb4-certificate)
+# LAYER 4: W(B_4) certificate -- the {det(I-g)} multisets of tab:wb4-certificate
 # ============================================================
 # chi_orb and the isolated-fixed-point condition depend only on the multiset
 # {det(I-g)}_{g in G}, so that multiset IS the certificate. The four
@@ -948,7 +1008,7 @@ check("unit hexagonal block is non-integral: 2<u,v> = L(1,1)-2 = 1 (odd)",
 # integer arithmetic. (The enumeration establishing that these four are the
 # only classes is substrate_sweep.py in the repository.)
 print(chr(10) + "=" * 70)
-print("LAYER 4: W(B_4) isolated-fixed-point certificate (Table SII, tab:wb4-certificate)")
+print("LAYER 4: W(B_4) isolated-fixed-point certificate (tab:wb4-certificate)")
 print("=" * 70)
 
 def _det4(m):
@@ -1020,7 +1080,7 @@ check("W(B_4) certificate: every isolated-fixed-point class is a 2-group",
 
 
 # ============================================================
-# LAYER 5: Maximal orbifold Euler characteristic (SM lem:chi-max).
+# LAYER 5: Maximal orbifold Euler characteristic (lem:chi-max).
 # chi_orb = sum_k (-1)^k dim(wedge^k Q^4)^G <= 8, equality iff G = {+-I}.
 # Checks (exact integers): kernel of wedge^2 on W(B_4) is {+-I}; the
 # invariant-sum formula equals the Lefschetz sum on every cyclic subgroup of
@@ -1029,7 +1089,7 @@ check("W(B_4) certificate: every isolated-fixed-point class is a 2-group",
 # ============================================================
 print()
 print("=" * 70)
-print("LAYER 5: Maximal orbifold Euler characteristic (SM Lemma chi-max)")
+print("LAYER 5: Maximal orbifold Euler characteristic (lem:chi-max)")
 print("=" * 70)
 
 from itertools import permutations as _perm5, product as _prod5, combinations as _comb5
@@ -1110,4 +1170,4 @@ print(f"RESULTS: {PASS} passed, {FAIL} failed out of {PASS + FAIL} checks")
 print("=" * 70)
 
 if FAIL > 0:
-    exit(1)
+    raise SystemExit(1)

@@ -4,10 +4,10 @@ Test 02 - saturation cutoff K* = 5.
 K* := min{K >= 2 : rank(G^dyn(K)) = |Fix| = 16}, dynamical sector 2 <= |n|^2 <= K.
 The integer 137 = N_4(5) flips if K* moves, so this is where "reverse-targeted
 137" is suspected. We recompute everything from scratch - lattice point counts,
-the 16x16 Gram-matrix rank (two independent ways), and the k_0 = 2 boundary -
-using no output of the paper as input.
+the 16x16 Gram-matrix rank (two independent ways), and the k_0 = 2 boundary.
+The paper's values appear only on the comparison side of each check.
 
-ASCII only. Run: C:\\Python313\\python.exe verify_adversarial_kstar.py
+ASCII only. Run: python verify_adversarial_kstar.py
 """
 import itertools
 import math

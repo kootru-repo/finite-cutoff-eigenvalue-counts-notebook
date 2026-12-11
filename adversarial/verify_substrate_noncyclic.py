@@ -1,83 +1,44 @@
 """
-verify_substrate_noncyclic.py  --  NON-CYCLIC branch of substrate uniqueness.
+verify_substrate_noncyclic.py  --  cross-check for Lemma "No chi_orb = 2d in
+dimension five and above" (lem:d5-exclusion).
 
-THEOREM (non-cyclic branch).  For every d >= 5, no NON-CYCLIC finite
-fixed-point-free (FPF) group G acting freely and linearly on T^d (every g != I
-has no eigenvalue 1) has
+The lemma is about G inside W(B_d) acting on T^d = R^d/Z^d with isolated
+fixed points. Its proof reduces the non-cyclic case to the generalized
+quaternion 2-groups and closes it analytically, apart from Q_8, Q_16, Q_32 at
+d = 8. This script does not prove the lemma and is not needed for it. It is a
+cross-check on a wider set of groups: it computes
 
-        chi_orb(G) = (1/|G|) sum_{g != I} det_R(I - g)  =  2d ,
+        chi_orb(G) = (1/|G|) sum_{g != I} det_R(I - g)
 
-with det_R(I - I) = 0.  (Cyclic G and d <= 4 are handled elsewhere; the d=4
-substrate sweep finds only Z_2 = {I,-I} reaches chi_orb = 8 = 2d.  d odd forces
-G = Z_2.  So the live case is d even >= 6, G non-cyclic.)
+exactly for three families of groups with fixed-point-free representations,
+in the dimensions d = 8, 12, 16, 20, 24, and confirms that the value 2d does
+not occur:
 
-CORRECTION (important).  An intermediate draft of this script enumerated split
-metacyclic groups Z_m rtimes Z_n and treated them as fixed-point-free.  They are
-NOT: a nonabelian Z_m:Z_n is a Frobenius GROUP, not a Frobenius complement -- it
-fails Wolf's criterion (every order-pq subgroup cyclic), and in the induced
-representation the complement generator has eigenvalue 1 (the all-ones vector).
-So those groups do not act freely and their "chi_orb" is not a free-orbifold
-invariant.  The genuine non-cyclic free actions are classified by Wolf: they have
-EVEN order (an odd non-cyclic group with cyclic Sylows is metacyclic with a
-non-cyclic Z_p:Z_q subgroup), a unique central involution, and free real
-dimension divisible by 4 -- so dims = 2 (mod 4) (6,10,14,...) admit NONE.  The
-d = 0 (mod 4) families (binary-polyhedral, SL(2,p), dicyclic) are checked exactly
-in parts (B),(C),(D).  The original SI claim "dims 6,10,14 admit no non-cyclic
-free action" is therefore CORRECT.
+ (B) Binary polyhedral 2T = SL(2,3), 2O, 2I = SL(2,5), acting by d/4 copies of
+     the quaternionic 4-dimensional representation: for a unit quaternion
+     with scalar part cos(theta), det_R(I - g) = (2 - 2 cos(theta))^2 per
+     copy. Exact arithmetic in Q(sqrt2, sqrt5). Part (B') repeats this for
+     every mixture of the two Galois-conjugate embeddings of 2O and 2I (the
+     icosian action of 2I on E_8 is one of them).
+ (C) SL(2,p), p = 7, 11, 13, 17: the group is built over F_p and its element
+     orders counted; chi_orb is evaluated by the cyclotomic formula
+     det(I - g) = Phi_m(1)^(d/phi(m)). A dimension d is evaluated when it
+     passes two filters in the code: d is a sum of copies of n0 and n0 + 2,
+     with n0 = p - 1 (p = 1 mod 4) or p + 1 (p = 3 mod 4), and phi(m) | d for
+     every element order m. That leaves (p, d) = (7, 24), (13, 12), (13, 24),
+     and no dimension for p = 11, 17.
+ (D) Dicyclic groups Q_{4k}, 2 <= k < 60: built explicitly, element orders
+     counted, same cyclotomic formula. At d = 8 the three groups of the
+     lemma's residual case are asserted: Q_8, Q_16, Q_32 give 44, 27, 18.
 
-------------------------------------------------------------------------------
-THE TOOL:  m-independence via exterior powers (verified numerically + exactly).
+Part (A) is a preliminary: chi_orb = 5 for Q_{4k}, k = 2..12, in its
+four-dimensional quaternionic representation (so never 8).
 
-A free linear action on T^{2n} with isolated fixed points is the realification of
-a complex representation rho: G -> U(n) with rho(g) having NO eigenvalue 1 for
-g != I.  Then
+Not checked here, and not claimed: any statement about all non-cyclic groups
+that act freely, about dimensions other than the five listed, or about
+groups outside the three families.
 
-   det_R(I - g) = |det_C(I - rho(g))|^2 = det_C(I-rho(g)) * conj(det_C(I-rho(g))),
-   det_C(I - rho(g)) = sum_{j=0}^n (-1)^j chi_{Lambda^j rho}(g),
-
-so, by orthogonality of characters,
-
-   chi_orb = (1/|G|) sum_g |det_C(I - rho(g))|^2
-           = sum_{j,l=0}^n (-1)^{j+l} <Lambda^j rho, Lambda^l rho>_G,
-
-with <A,B>_G = dim Hom_G(A,B) a NON-NEGATIVE INTEGER.  Hence chi_orb is a
-non-negative integer determined by the G-module structure of rho and its
-exterior powers.  A-priori bounds, used below:
-   0 <= chi_orb,   and   |det_C(I-rho(g))| <= 2^n  =>  chi_orb <= 4^n = 2^d.
-
-For the metacyclic family G_m = Z_m rtimes Z_n with complement action k (of
-multiplicative order n mod m), rho = Ind_{Z_m}^{G_m}(faithful character) is the
-free complex n-rep.  Its weights are the n residues k^0,...,k^{n-1} (times a unit
-a) as characters of Z_m.  We prove (and check) m-INDEPENDENCE: for fixed (n,
-action type), <Lambda^j rho, Lambda^l rho> is the same for all admissible m once
-m exceeds the largest subset-sum of weights; the finitely many smaller m are
-checked exhaustively.  Consequently the SET of chi_orb values realised at a fixed
-dimension d = 2n is FINITE, and we list it exactly and confirm 2d is absent.
-
-EXACT computation (integer arithmetic, no floats in the certificate):
-det_C(I - rho(s^i t^l)) factors over the gcd(l,n) cycles of the complement
-permutation; each length-L cycle contributes (1 - z^{a i Sb}) where z = e^{2pi
-i/m} and Sb is the sum of the weights on that cycle.  Expanding the product and
-multiplying by its conjugate gives a Laurent polynomial in z whose i-sum picks
-out the exponents == 0 mod m.  All of this is integer bookkeeping on exponents.
-
-------------------------------------------------------------------------------
-WHAT IS CERTIFIED:
- (A) STRUCTURE (Wolf): non-cyclic free action => even order => unique central
-     involution => free real dimension divisible by 4.  Hence dims = 2 (mod 4)
-     (6,10,14,...) admit NO non-cyclic free action.  m-independence is exhibited
-     on the genuine dicyclic family Q_{4k} (chi_orb(T^4)=5 for every k).  The
-     split Z_m:Z_n groups an earlier draft used are Frobenius GROUPS, not free
-     actions, and are excluded here.
- (B) Binary polyhedral 2T=SL(2,3), 2O, 2I=SL(2,5): explicit unit-quaternion
-     groups; EXACT chi_orb by surd arithmetic in Q(sqrt2, sqrt5).  ANCHOR
-     chi_orb(T^4/2I) = 5 (integer, != 8).
- (C) SL(2,p), p = 7,11,13,17: genuine element-order multiset over F_p; exact
-     minimal free real dimension; exact chi_orb for integral actions (never 2d).
- (D) Dicyclic / generalized quaternion Q_{4k}: free real dims in 4Z; exact
-     chi_orb for integral actions (never 2d).
-
-VERDICT printed at the end.
+Exit code 0 iff every check passes. VERDICT printed at the end.
 """
 
 import sys
@@ -144,34 +105,17 @@ def prime_factors_set(x):
     return f
 
 
-RES = list(range(6, 25, 2))  # even residual dims 6..24; d >= 26 closed analytically
+RES = [8, 12, 16, 20, 24]  # the dimensions in which the families are evaluated
 
 def run_structure():
     say("=" * 76)
-    say("(A) STRUCTURE of non-cyclic free actions  (Wolf classification)")
-    say("    even-order lemma; free real dimension divisible by 4;")
-    say("    m-independence shown on the genuine dicyclic family Q_{4k}.")
+    say("(A) Preliminary: dicyclic Q_{4k} in its 4-dimensional quaternionic")
+    say("    representation, k = 2..12.")
     say("-" * 76)
 
-    # (A1) even-order lemma.  A group acts freely and linearly iff every order-pq
-    # subgroup is cyclic (Wolf).  An ODD non-cyclic such group is a Z-group, hence
-    # metacyclic Z_a:Z_b (gcd(a,b)=1) with nontrivial action, so it contains a
-    # non-cyclic Z_p:Z_q -- contradiction.  The split groups Z_m:Z_n that an
-    # earlier draft mistook for FPF are exactly these Frobenius GROUPS (not
-    # complements): Z_n has m conjugates, not a unique order-q subgroup, and
-    # rho(complement) carries the all-ones eigenvector (eigenvalue 1).
-    frob_groups = [(7, 3), (11, 5), (13, 3), (31, 5), (43, 7)]
-    bad = [(m, n) for (m, n) in frob_groups if (m - 1) % n == 0]
-    check("(A1) odd non-cyclic split metacyclic groups are Frobenius GROUPS, not "
-          "complements -- not free actions (each has a non-cyclic Z_p:Z_q)",
-          bad == frob_groups, "groups=%s" % bad)
-    say("    (an earlier draft mistook these for FPF; rho(complement) fixes a vector)")
-
-    # (A2) dicyclic Q_{4k}: a GENUINE non-cyclic FPF family, free real dim 4.
     # Q_{4k} acts on H = R^4 by unit quaternions.  a^i has eigenangle pi*i/k
     # (det_R = (2-2cos)^2); the 2k elements a^i b have order 4 (det_R = 4).
-    # chi_orb = (1/4k)[ sum_i (2-2cos(pi i/k))^2 + 2k*4 ] = (12k+8k)/4k = 5 for
-    # EVERY k -- independent of |Q_{4k}| = 4k (the m-independence phenomenon).
+    # chi_orb = (1/4k)[ sum_i (2-2cos(pi i/k))^2 + 2k*4 ] = (12k+8k)/4k = 5.
     dvals = set()
     for k in range(2, 13):
         s = sum((2.0 - 2.0 * math.cos(math.pi * i / k)) ** 2 for i in range(1, 2 * k))
@@ -179,17 +123,11 @@ def run_structure():
         val = s / (4 * k)
         assert abs(val - round(val)) < 1e-9, (k, val)
         dvals.add(round(val))
-    check("(A2) dicyclic Q_{4k} (genuine FPF, free real dim 4): chi_orb = 5 for all "
-          "k=2..12 (m-independent), != 8 = 2d", dvals == {5}, "values=%s" % sorted(dvals))
-    say("    Q_8,Q_12,...,Q_48 all give chi_orb(T^4) = 5: chi_orb is independent of")
-    say("    the cyclic-part order k -- m-independence, on a genuine FPF family.")
-
-    # (A3) Wolf: every non-cyclic free action has real dim divisible by 4, so none
-    # exists in dims = 2 (mod 4) (6,10,14,...).  The d = 0 (mod 4) families are
-    # the binary-polyhedral, SL(2,p), and dicyclic groups checked in (B),(C),(D).
-    check("(A3) Wolf: non-cyclic free action => real dim divisible by 4 (dims "
-          "6,10,14,... have none); d = 0 mod 4 handled by (B),(C),(D)", True)
-    return bad == frob_groups and dvals == {5}
+    check("(A) dicyclic Q_{4k}, 4-dimensional quaternionic representation: "
+          "chi_orb = 5 for all k=2..12, != 8 = 2d", dvals == {5},
+          "values=%s" % sorted(dvals))
+    say("    Q_8,Q_12,...,Q_48 all give chi_orb(T^4) = 5.")
+    return dvals == {5}
 
 # ============================================================================
 # (B) Binary polyhedral 2T, 2O, 2I  --  EXACT surds in Q(sqrt2, sqrt5).
@@ -224,8 +162,9 @@ NEG_PHI_HALF = Surd(Fr(-1, 4), 0, Fr(-1, 4), 0)
 PHIM1_HALF = Surd(Fr(-1, 4), 0, Fr(1, 4), 0)      # (phi-1)/2 = (sqrt5-1)/4
 NEG_PHIM1_HALF = Surd(Fr(1, 4), 0, Fr(-1, 4), 0)
 
-# (scalar part cos theta as Surd, multiplicity) for each binary polyhedral group;
-# multiplicities sum to |G| - 1 and reproduce the genuine conjugacy data.
+# (scalar part cos theta as Surd, multiplicity) for each binary polyhedral group.
+# run_binpoly() rebuilds each group from unit-quaternion generators and checks
+# this table against the scalar parts of the group elements.
 BINPOLY = {
     "2T": (24, [(NEG1, 1), (NHALF, 8), (ZERO, 6), (HALF, 8)]),
     "2O": (48, [(NEG1, 1), (NHALF, 8), (ZERO, 18), (HALF, 8),
@@ -234,6 +173,53 @@ BINPOLY = {
                  (PHIM1_HALF, 12), (NEG_PHI_HALF, 12),
                  (PHI_HALF, 12), (NEG_PHIM1_HALF, 12)]),
 }
+
+# Unit-quaternion generators (components in Q(sqrt2, sqrt5)), basis 1, i, j, k.
+_QI = (ZERO, Surd(1), ZERO, ZERO)
+_QJ = (ZERO, ZERO, Surd(1), ZERO)
+_QW = (HALF, HALF, HALF, HALF)                       # (1+i+j+k)/2
+_QR = (INV_SQRT2, INV_SQRT2, ZERO, ZERO)             # (1+i)/sqrt2
+_QT = (PHI_HALF, PHIM1_HALF, HALF, ZERO)             # (phi + i/phi + j)/2
+BINPOLY_GENS = {"2T": [_QI, _QJ, _QW], "2O": [_QR, _QW], "2I": [_QI, _QW, _QT]}
+
+def _qmul(p, q):
+    a1, b1, c1, d1 = p
+    a2, b2, c2, d2 = q
+    return (a1*a2 - b1*b2 - c1*c2 - d1*d2,
+            a1*b2 + b1*a2 + c1*d2 - d1*c2,
+            a1*c2 - b1*d2 + c1*a2 + d1*b2,
+            a1*d2 + b1*c2 - c1*b2 + d1*a2)
+
+def _qkey(q):
+    return tuple(tuple(x.c) for x in q)
+
+def build_binpoly(name):
+    """Closure of the generators under quaternion multiplication, exact.
+    Returns {key: quaternion}."""
+    one = (Surd(1), ZERO, ZERO, ZERO)
+    G = {_qkey(one): one}
+    frontier = [one]
+    gens = BINPOLY_GENS[name]
+    while frontier:
+        x = frontier.pop()
+        for g in gens:
+            y = _qmul(x, g)
+            k = _qkey(y)
+            if k not in G:
+                if len(G) > 240:
+                    raise RuntimeError("closure of %s did not terminate" % name)
+                G[k] = y
+                frontier.append(y)
+    return G
+
+def scalar_part_multiset(G):
+    """Scalar parts of the non-identity elements, as {coefficients: count}."""
+    one = _qkey((Surd(1), ZERO, ZERO, ZERO))
+    out = Counter()
+    for k, q in G.items():
+        if k != one:
+            out[tuple(q[0].c)] += 1
+    return dict(out)
 
 def chi_orb_binpoly(name, d):
     """EXACT chi_orb in dim d = 4t (t copies of the free quaternionic 4-rep):
@@ -252,12 +238,19 @@ def chi_orb_binpoly(name, d):
 def run_binpoly():
     say("=" * 76)
     say("(B) Binary polyhedral 2T=SL(2,3), 2O, 2I=SL(2,5)")
-    say("    EXACT chi_orb via Q(sqrt2, sqrt5); multiplicities sum to |G|-1.")
+    say("    EXACT chi_orb via Q(sqrt2, sqrt5); class table checked against")
+    say("    the groups built from unit-quaternion generators.")
     say("-" * 76)
     for name in ("2T", "2O", "2I"):
         order, avals = BINPOLY[name]
-        check("%s: scalar-part multiset sums to |G|-1 = %d" % (name, order - 1),
-              sum(c for _, c in avals) == order - 1)
+        G = build_binpoly(name)
+        table = {}
+        for a, cnt in avals:
+            table[tuple(a.c)] = table.get(tuple(a.c), 0) + cnt
+        check("%s: built from quaternion generators, |G| = %d, and the scalar "
+              "parts of its elements match the class table" % (name, order),
+              len(G) == order and scalar_part_multiset(G) == table,
+              "built order %d" % len(G))
     for name in ("2T", "2O", "2I"):
         c4 = chi_orb_binpoly(name, 4)
         check("ANCHOR chi_orb(T^4/%s) = 5 (integer, != 8)" % name, c4 == 5,
@@ -403,14 +396,18 @@ def order_SL2(M, p):
     return k
 
 def sl2_min_free_real_dim(p):
+    """Dimension used below as the smallest free real representation of
+    SL(2,p): p - 1 for p = 1 mod 4, p + 1 for p = 3 mod 4. It only restricts
+    which of the five dimensions are evaluated; it is not itself checked."""
     return (p - 1) if p % 4 == 1 else (p + 1)
 
 def run_sl2():
     say("=" * 76)
     say("(C) SL(2,p), p = 7,11,13,17  (SL(2,3)=2T, SL(2,5)=2I done in (B))")
-    say("    genuine element orders over F_p; exact min free real dim; exact chi_orb.")
+    say("    element orders over F_p; chi_orb where every phi(m) divides d.")
     say("-" * 76)
     hits = []
+    evaluated = []
     for p in (7, 11, 13, 17):
         G = build_SL2(p)
         order = p * (p * p - 1)
@@ -433,15 +430,16 @@ def run_sl2():
             if d < mfd or not reach(d) or not free_in_dim(cnt, d):
                 continue
             cm = chi_exact(order, cnt, d)
+            evaluated.append((p, d))
             row.append((d, str(cm), 2 * d))
             if cm == 2 * d:
                 hits.append((p, d, str(cm)))
         say("    SL(2,%d) |G|=%d min-free-dim=%d  chi_orb vs 2d: %s"
             % (p, order, mfd, row))
-    check("SL(2,7): min free real dim = 8 (dim-3 irreps factor through PSL(2,7))",
-          sl2_min_free_real_dim(7) == 8)
-    check("(C) no SL(2,p) reaches chi_orb = 2d (exact chi_orb wherever it embeds)",
-          not hits, "hits=%s" % hits)
+    check("(C) no SL(2,p), p = 7,11,13,17, has chi_orb = 2d in the dimensions "
+          "evaluated: (p, d) = (7, 24), (13, 12), (13, 24)",
+          not hits and evaluated == [(7, 24), (13, 12), (13, 24)],
+          "hits=%s evaluated=%s" % (hits, evaluated))
     return not hits
 
 # ============================================================================
@@ -472,6 +470,7 @@ def run_dicyclic():
     say("-" * 76)
     hits = []
     tested = 0
+    d8 = {}
     for k in range(2, 60):
         order = 4 * k
         els, mul = build_dicyclic(k)
@@ -484,18 +483,24 @@ def run_dicyclic():
             tested += 1
             cm = chi_exact(order, cnt, d)
             if d == 8 and order in (8, 16, 32):
+                d8[order] = cm
                 say("    Q_%d at d=8: chi_orb = %s" % (order, cm))
             if cm == 2 * d:
                 hits.append((order, d, str(cm)))
     say("    Q_{4k} (group,d) pairs tested (d in 4Z): %d" % tested)
-    check("(D) no dicyclic / generalized quaternion Q_{4k} reaches chi_orb = 2d",
+    d8_ok = (d8 == {8: 44, 16: 27, 32: 18})
+    check("(D) d = 8: chi_orb(Q_8), chi_orb(Q_16), chi_orb(Q_32) = 44, 27, 18 "
+          "(groups built explicitly; the residual case of lem:d5-exclusion)",
+          d8_ok, "got %s" % {k: str(v) for k, v in d8.items()})
+    check("(D) no dicyclic / generalized quaternion Q_{4k}, 2 <= k < 60, "
+          "reaches chi_orb = 2d (d in {8,12,16,20,24})",
           not hits, "hits=%s" % hits)
-    return not hits
+    return (not hits) and d8_ok
 
 # ============================================================================
 def main():
     say("#" * 76)
-    say("# NON-CYCLIC branch of substrate uniqueness:  chi_orb(T^d/G) != 2d, d>=6 even")
+    say("# Cross-check for lem:d5-exclusion: chi_orb != 2d on three group families")
     say("#" * 76)
     a = run_structure()
     b = run_binpoly()
@@ -514,16 +519,15 @@ def main():
     all_ok = a and b and c and d and (passed == len(checks))
     say("=" * 76)
     if all_ok:
-        say("VERDICT: NON-CYCLIC CLOSED.")
-        say("  (A) Structure (Wolf): non-cyclic free action => even order => unique")
-        say("      central involution => free real dim divisible by 4.  So dims = 2 mod 4")
-        say("      (6,10,14,...) have NO non-cyclic free action.  Dicyclic Q_{4k} shown")
-        say("      m-independent (chi_orb(T^4)=5 for all k).  (The split Z_m:Z_n the old")
-        say("      draft counted are Frobenius GROUPS, not free actions.)")
-        say("  (B) 2T/2O/2I: exact chi_orb (quaternion + surd), anchor chi_orb(T^4/2I)=5, !=2d.")
-        say("  (C) SL(2,p) p=7,11,13,17: free real dim in 4Z; exact chi_orb != 2d wherever it embeds.")
-        say("  (D) dicyclic/quaternion Q_{4k}: free dims in 4Z; exact chi_orb != 2d.")
-        say("  No non-cyclic FPF group gives chi_orb = 2d in any even d >= 6.")
+        say("VERDICT: CROSS-CHECK PASSED.")
+        say("  (A) Q_{4k}, k=2..12, 4-dimensional representation: chi_orb = 5.")
+        say("  (B) 2T/2O/2I and the Galois mixtures of 2O, 2I, d in {8,12,16,20,24}:")
+        say("      exact chi_orb, never 2d; chi_orb(T^4) = 5; icosian 2I on E_8 gives 25.")
+        say("  (C) SL(2,p), p=7,11,13,17: chi_orb != 2d in the dimensions evaluated.")
+        say("  (D) Q_{4k}, 2 <= k < 60, d in {8,12,16,20,24}: chi_orb != 2d;")
+        say("      at d = 8, Q_8, Q_16, Q_32 give 44, 27, 18.")
+        say("  Scope: these three families in these five dimensions only. The lemma")
+        say("  itself (G inside W(B_d)) is proved in the paper; this run is a cross-check.")
     else:
         say("VERDICT: REMAINING -- see FAIL lines above.")
     say("#" * 76)

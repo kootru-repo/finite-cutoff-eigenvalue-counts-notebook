@@ -1,18 +1,24 @@
 """
 verify_substrate_d5plus.py
 
-Closes the d >= 5 gap in the substrate-uniqueness theorem:
+Finite exhaustions for Lemma "No chi_orb = 2d in dimension five and above"
+(lem:d5-exclusion):
 
-    THEOREM. For every d >= 5, no finite G < GL(d,Z) acting on T^d = R^d/Z^d
+    LEMMA. For every d >= 5, no G inside W(B_d) acting on T^d = R^d/Z^d
     with ISOLATED FIXED POINTS (det(I - g) != 0 for all g != I) satisfies
         chi_orb(T^d/G) = 2d,
     where  chi_orb = (1/|G|) * sum_{g in G} det(I - g)   (det(I - I) = 0).
+
+The cyclic exhaustion (B) runs over every cyclic G = Z_n acting by primitive
+roots, cubic or not. Part (C) enumerates more groups than the lemma needs;
+the lemma uses only Q_8, Q_16, Q_32 at d = 8, whose values 44, 27, 18 are
+asserted.
 
 At d = 4 the unique solution is G = Z_2 (chi_orb = 2^3 = 8 = 2*4).
 For d <= 3, chi_orb <= 2^{d-1} < 2d.  Both are classical.
 
 This script handles the residual finite computational cases left by the
-analytic argument written up in the accompanying report.  It does NOT try
+analytic argument (lem:d5-exclusion; notes/d5-exclusion.md).  It does NOT try
 to "verify an infinite family by computation": the infinite tail is closed
 analytically (exponential growth beats the linear target 2d), and only a
 finite set of dimensions / groups remains, which is what is checked here.
@@ -28,8 +34,9 @@ For cyclic G = Z_n this gives the Kawasaki formula
         chi_orb = (1/n) * sum_{m | n, m > 1} phi(m) * Phi_m(1)^{d/phi(m)}.
 
 ------------------------------------------------------------------------
-ANALYTIC SKELETON (full argument in the report; the constants used as the
-finite cutoffs below are what the script then verifies exhaustively):
+ANALYTIC SKELETON (a sketch only; the proof the paper relies on is the one
+of lem:d5-exclusion, repeated in notes/d5-exclusion.md. The constants used
+as the finite cutoffs below are what the script then checks exhaustively):
 
 Exact identity (any finite G, cyclic or not):
     |G| * chi_orb = (|G| - 1)
@@ -415,6 +422,7 @@ def check_noncyclic():
     print("    => analytic residual is finite; enumerating those dims exactly:")
     failures = []
     total_groups = 0
+    d8_values = {}
     for d in feas:
         _grow_spf(d * d + 7)
         cap = fpf_order_bound(d)
@@ -435,6 +443,7 @@ def check_noncyclic():
             total_groups += 1
             hit_here += 1
             if d == 8 and label in ("Q_8", "Q_16", "Q_32"):
+                d8_values[label] = c
                 print("    d= 8  %-6s |G|=%-3d chi_orb = %s" % (label, order, c))
             if c == 2 * d:
                 eq_here.append((label, order, str(c)))
@@ -456,7 +465,11 @@ def check_noncyclic():
         print("    *** chi_orb = 2d HITS: %s" % failures)
     else:
         print("    chi_orb = 2d hits : NONE")
-    return len(failures) == 0, failures
+    # The residual case of lem:d5-exclusion: the three values printed in the paper.
+    d8_ok = (d8_values == {"Q_8": 44, "Q_16": 27, "Q_32": 18})
+    print("    d = 8: chi_orb(Q_8, Q_16, Q_32) = 44, 27, 18 : %s"
+          % ("OK" if d8_ok else "MISMATCH %s" % {k: str(v) for k, v in d8_values.items()}))
+    return len(failures) == 0 and d8_ok, failures
 
 # ----------------------------------------------------------------------
 # Sanity anchors: reproduce the known d=4 solution and the d odd reduction.
@@ -503,9 +516,9 @@ def main():
     print("NON-CYCLIC (finite residual) : %s" % ("PASS" if c_ok else "FAIL"))
     print("-" * 70)
     if all_ok:
-        print("RESULT: PASS  -- no finite free G gives chi_orb = 2d for any")
-        print("        d >= 5 in the dimensions/groups checked; the infinite")
-        print("        tail is closed analytically (see report).")
+        print("RESULT: PASS  -- no group checked gives chi_orb = 2d in the")
+        print("        dimensions checked; the infinite tail is closed")
+        print("        analytically (lem:d5-exclusion).")
     else:
         print("RESULT: FAIL")
         if b_fail:

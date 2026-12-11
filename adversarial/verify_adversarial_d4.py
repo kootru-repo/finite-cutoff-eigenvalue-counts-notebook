@@ -1,59 +1,74 @@
 """
 Test 08 - dimensional rigidity d = 4.
 
-The relation 2d = 2^{d-1} (number of fixed-point coordinates = half the
-fixed-point count, equivalently the Gram-rank balance) has a unique nontrivial
-positive-integer solution. We check d=4 is unique and that the three
-independent constraints (number theory / topology / holonomy) converge there -
-the cross-paradigm point: no single constraint alone forces 4.
+The alignment r_d(1) = chi_orb on Z^d with the inversion reads 2d = 2^{d-1},
+which has the single positive-integer solution d = 4. Checked two ways: the
+equation itself over 1 <= d < 20, and, for d = 1..6, the unit shell r_d(1)
+counted by enumeration against chi_orb(T^d/Z_2) computed from the group
+{I, -I} by an exact determinant.
 
-ASCII only. Run: C:\\Python313\\python.exe verify_adversarial_d4.py
+ASCII only. Run: python verify_adversarial_d4.py
 """
 checks = []
 def check(name, cond, detail=""):
     checks.append((name, bool(cond), detail))
 
 # ---------------------------------------------------------------------------
-# R - solve 2d = 2^{d-1} over positive integers.
+# Exact helpers: the invariants of T^d/Z_2 are computed from the group
+# {I, -I} and from the lattice, never typed in.
+# ---------------------------------------------------------------------------
+def det_int(M):
+    """Exact integer determinant by Laplace expansion along the first row."""
+    n = len(M)
+    if n == 1:
+        return M[0][0]
+    return sum(((-1) ** j) * M[0][j]
+               * det_int([[r[t] for t in range(n) if t != j] for r in M[1:]])
+               for j in range(n) if M[0][j] != 0)
+
+def chi_orb_inversion(d):
+    """chi_orb of {I, -I} on T^d: (1/|G|) sum_{g != I} det(I - g)."""
+    neg = [[-1 if i == j else 0 for j in range(d)] for i in range(d)]
+    group = [[[1 if i == j else 0 for j in range(d)] for i in range(d)], neg]
+    I = group[0]
+    total = sum(det_int([[I[i][j] - g[i][j] for j in range(d)] for i in range(d)])
+                for g in group if g != I)
+    assert total % len(group) == 0
+    return total // len(group)
+
+def fixed_points_inversion(d):
+    """Number of fixed points of -I on R^d/Z^d, counted on the grid (Z/4)^d:
+    x = c/4 is fixed iff -c = c mod 4."""
+    import itertools as _it
+    return sum(1 for c in _it.product(range(4), repeat=d)
+               if all((-x - x) % 4 == 0 for x in c))
+
+def unit_shell(d):
+    """r_d(1): integer vectors of norm 1 in Z^d, by enumeration."""
+    import itertools as _it
+    return sum(1 for v in _it.product((-1, 0, 1), repeat=d)
+               if sum(x * x for x in v) == 1)
+
+# ---------------------------------------------------------------------------
+# Solve 2d = 2^{d-1} over positive integers.
 # ---------------------------------------------------------------------------
 sols = [d for d in range(1, 20) if 2 * d == 2 ** (d - 1)]
 check("2d = 2^{d-1} has unique solution d=4", sols == [4], "solutions=%s" % sols)
+
+# ---------------------------------------------------------------------------
+# The two sides from first principles: lattice count against group invariant.
+# ---------------------------------------------------------------------------
 for d in range(1, 7):
-    lhs, rhs = 2 * d, 2 ** (d - 1)
+    lhs, rhs = unit_shell(d), chi_orb_inversion(d)
     tag = "==" if lhs == rhs else "!="
-    check("d=%d: 2d=%d %s 2^{d-1}=%d" % (d, lhs, tag, rhs), (lhs == rhs) == (d == 4))
+    check("d=%d: r_d(1)=%d %s chi_orb=%d (enumerated shell vs group determinant)"
+          % (d, lhs, tag, rhs),
+          (lhs == rhs) == (d == 4) and lhs == 2 * d and rhs == 2 ** (d - 1))
 
 # ---------------------------------------------------------------------------
-# E - the three constraints and where each fails for d != 4.
-#  (1) number theory: K* saturation pattern (K*=5 for d=2..5, jumps at d=6)
-#  (2) topology: chi_orb <= 6 bound from the forcing chain (Section 4)
-#  (3) holonomy: d >= 3 required for a faithful Z_2 holonomy on T^d
-# The claim is that ONLY d=4 passes all three simultaneously.
+# cross-check: chi_orb(T^4/Z_2) = 8, the topology summand of 137
 # ---------------------------------------------------------------------------
-def holonomy_ok(d):      # faithful Z_2 holonomy needs d >= 3
-    return d >= 3
-def rigidity_ok(d):      # 2d = 2^{d-1}
-    return 2 * d == 2 ** (d - 1)
-def chi_bound_ok(d):     # chi_orb = 2^{d-1} <= 6 fails for d>=4 EXCEPT the
-    # rigidity point; the forcing chain uses chi_orb<=6 to push d down while
-    # rigidity pushes up; they meet at d=4. Model chi_orb(T^d/Z_2) = 2^{d-1}.
-    return 2 ** (d - 1)  # return the value; used below
-
-for d in range(2, 7):
-    passes_all = holonomy_ok(d) and rigidity_ok(d)
-    check("d=%d passes (holonomy & rigidity) iff d==4" % d, passes_all == (d == 4))
-
-# no single constraint alone selects 4: holonomy admits d>=3, rigidity admits
-# d=4 (and trivially nothing else) -> the CONJUNCTION is what forces it.
-check("holonomy alone does NOT force 4 (admits d=3,4,5,...)",
-      holonomy_ok(3) and holonomy_ok(5))
-check("rigidity is the tight leg; holonomy excludes d<3; together -> d=4",
-      not holonomy_ok(2) and rigidity_ok(4))
-
-# ---------------------------------------------------------------------------
-# cross-check: chi_orb = 2^{d-1} equals 8 at d=4 (the topology summand of 137)
-# ---------------------------------------------------------------------------
-check("chi_orb = 2^{d-1} = 8 at d=4", chi_bound_ok(4) == 8)
+check("chi_orb(T^4/Z_2) = 8 (from the group elements)", chi_orb_inversion(4) == 8)
 
 passed = sum(1 for _, ok, _ in checks if ok)
 print("Test 08 - dimensional rigidity d = 4")

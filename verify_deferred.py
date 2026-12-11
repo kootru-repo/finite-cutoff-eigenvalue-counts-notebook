@@ -64,7 +64,7 @@ def r_of(vecs, k):
 # ---------------------------------------------------------------- checks
 
 def check_threshold_table():
-    """Former Table S7.1: K*, N_d(K*), decomposition and alignment, d = 2..5."""
+    """Threshold table (prop:kstar-general): K*, N_d(K*), decomposition and alignment, d = 2..5."""
     want = {2: 21, 3: 57, 4: 137, 5: 333}
     ok_all, rows = True, []
     for d in (2, 3, 4, 5):
@@ -244,12 +244,12 @@ def check_d5_cyclic_formula():
 
     bad = []
     for d in (4, 6, 8, 10, 12):
-        for n in range(2, 40):
+        for n in range(2, 43):
             if d % int(totient(n)) == 0:
                 if chi_formula(n, d) != chi_direct(n, d):
                     bad.append((n, d))
     record("D5-CYCLIC-FORMULA", not bad,
-           "Kawasaki cyclotomic formula = direct element sum for d<=12, n<40 (mismatches %s)" % bad)
+           "Kawasaki cyclotomic formula = direct element sum for d<=12, n<=42 (mismatches %s)" % bad)
 
 
 def check_d5_exhaust_d8():
@@ -275,7 +275,7 @@ def check_d5_exhaust_d8():
 
 
 def check_heat_amplification():
-    """Former Lemma S6.1: on X = T^4/Z_2, K^X(x_a, x_b, t) = 2 K^{T^4}(x_a, x_b, t)
+    """Heat-kernel doubling: on X = T^4/Z_2, K^X(x_a, x_b, t) = 2 K^{T^4}(x_a, x_b, t)
     at fixed points, the orbifold kernel built from an orthonormal basis of
     L^2(X) (vol X = 1/2), not from the image sum."""
     t = 0.05

@@ -164,9 +164,15 @@ CLAIMED = {2: 5, 3: 5, 4: 5, 5: 5, 6: 6, 7: 7, 8: 8}
 # ===========================================================================
 # A. fixed points form Z_2^d
 # ===========================================================================
+# Counted, not assumed: x = c/4 on the grid (Z/4)^d is fixed by -I iff
+# -c = c mod 4; the fixed points must be exactly the 2^d half-period points
+# (c in {0, 2}^d), which form a copy of Z_2^d under addition mod 1.
 for d in range(2, 9):
-    check("A: |Fix(-I on T^%d)| = 2^%d = %d" % (d, d, 1 << d),
-          len(list(itertools.product((0, 1), repeat=d))) == (1 << d))
+    fixed = [c for c in itertools.product(range(4), repeat=d)
+             if all((-x - x) % 4 == 0 for x in c)]
+    check("A: |Fix(-I on T^%d)| = 2^%d = %d (counted on the grid (Z/4)^%d)"
+          % (d, d, 1 << d, d),
+          len(fixed) == (1 << d) and all(x in (0, 2) for c in fixed for x in c))
 
 # ===========================================================================
 # B. Hamming-constancy of the Gram (symmetric cutoff) + necessity of symmetry
@@ -229,10 +235,12 @@ for d in (3, 4, 5):
     err = diagonalizes(d, gw)
     check("C: character basis diagonalizes a generic Hamming-constant matrix, "
           "d=%d (Delsarte/Bose-Mesner)" % d, err < 1e-9, "max resid %.2e" % err)
-    # multiplicity structure C(d,w)
-    mult = [math.comb(d, w) for w in range(d + 1)]
-    check("C: sector multiplicities C(d,w) sum to 2^d, d=%d" % d,
-          sum(mult) == (1 << d))
+    # multiplicity structure: the number of characters u in Z_2^d of each
+    # Hamming weight w, counted, against C(d,w)
+    mult = [sum(1 for u in range(1 << d) if bin(u).count("1") == w)
+            for w in range(d + 1)]
+    check("C: sector multiplicities (characters counted by weight) = C(d,w), d=%d" % d,
+          mult == [math.comb(d, w) for w in range(d + 1)])
 
 # ===========================================================================
 # D + E. K*(d): three independent methods must agree with the claim
@@ -309,7 +317,7 @@ A4, S4 = lattice_points(4, 6)
 g4_K4 = g_vector(A4, S4, 4, 4, lo=2)
 ev4_K4, _, _ = int_spectrum(gram_matrix(g4_K4, 4))
 rank4_K4 = int(np.count_nonzero(ev4_K4 != 0))
-check("E: d=4 dynamical rank = 12 at K=4 (matches paper L557)", rank4_K4 == 12,
+check("E: d=4 dynamical rank = 12 at K=4 (prop:spectral-completeness)", rank4_K4 == 12,
       "rank=%d" % rank4_K4)
 g4_K5 = g_vector(A4, S4, 4, 5, lo=2)
 ev4_K5, _, _ = int_spectrum(gram_matrix(g4_K5, 4))

@@ -1,8 +1,7 @@
 """
 Run every adversarial verifier in parallel and report a roll-up. Exits nonzero
-if any test fails. None of the verifiers takes 137, or any output of the
-paper, as an input, so a green run is itself
-evidence of target-blindness across the whole chain.
+if any test fails. None of the verifiers takes 137 as an input, so a green
+run is itself evidence of target-blindness across the whole chain.
 
 Each verifier runs in its own process; a thread pool launches them and waits
 concurrently, so the wall-clock is far below the serial sum.

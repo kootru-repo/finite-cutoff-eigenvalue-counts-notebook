@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """
-verify_krein.py -- Verification checks for the Krein bridge (the essential
-self-adjointness subsection, sec:krein, of the SM inter-fixed-point section).
+verify_krein.py -- Verification checks for the essential self-adjointness
+subsection (sec:krein) and for the Green's function at the half-periods
+(prop:Zh-closed, lem:neumann-bound).
 
-Checks (25 total):
+Checks (26 total):
  1. Cheeger essential self-adjointness criterion: d=4 >= 4
  2. Indicial exponent nu_+ = 0 at l=0
  3. Indicial exponent nu_- = -2 at l=0
@@ -11,17 +12,19 @@ Checks (25 total):
  5. Resolvent difference rank: <= 16 (finite, trace-class)
  6. Fredholm determinant from character eigenvalues
  7. All |tube*lambda_w| < 1 (convergent regime)
- 8. off-diagonal mu_2 = -2*G^(2)+G^(4) = 0 exactly (THEOREM; the old
-    check value -1/(4000*pi) was a quadrature-cutoff artifact), plus
+ 8. off-diagonal mu_2 = -2*G^(2)+G^(4) = 0 exactly (THEOREM), plus
     closed forms Z^(4)(1) = -4 ln 2 and Z^(2)(1) = -2 ln 2
 10. r^4 = 1/2 (Jacobi abstruse identity at self-dual point)
 11. Heat-kernel character factorisation: lambda_w = B^w * A^{4-w}
 12. A = 2*theta_3(4i)
-13+. Green's function at the half-periods (SM Prop.
-    prop:Zh-closed): Sturm-certificate theta-coefficient
-    identities exact to n = 3000, the five Z^(h)(1) values by
-    split-integral continuation vs closed forms (25+ digits),
-    mu_w closed forms, dominance, spectral radius 8 ln2/pi^2.
+13+. Green's function at the half-periods (prop:Zh-closed):
+    Sturm-certificate theta-coefficient identities exact to
+    n = 3000; the values Z^(h)(1), h = 1..4, by split-integral
+    continuation vs closed forms (25+ digits); the algebra of the
+    mu_w closed forms; then mu_w, the dominance of mu_0 and the
+    spectral radius 8 ln2/pi^2, each computed from the quadrature
+    values (not from the closed forms) and compared with the
+    closed forms.
 """
 
 import math
@@ -58,7 +61,7 @@ tube = 1 / (8 * pi**2)
 
 # ============================================================
 print(SEP)
-print("VERIFY KREIN BRIDGE (SM sec:krein)")
+print("VERIFY ESSENTIAL SELF-ADJOINTNESS AND GREEN VALUES (sec:krein)")
 print(SEP)
 print()
 
@@ -101,8 +104,7 @@ def _compute_Gh(h, t_max=40):
     """Lattice Green's function G^{(h)} by Mellin integral at s=1,
     exact over [0, inf): the [0,1] piece is mapped to [1, inf) by theta
     inversion (theta4(1/u) = sqrt(u) theta2(u)), so no lower cutoff is
-    needed. The old truncation at t = 0.001 inflated each G^(h), h >= 1,
-    by exactly 1/(4000 pi)."""
+    needed."""
     def integrand_tail(t):
         q = mexp(-mpi * t)
         t3 = mre(jtheta(3, 0, q))
@@ -182,9 +184,7 @@ check("Fredholm convergence: all |tube*lambda_w| < 1",
 # --- Check 7: off-diagonal mu_2 vanishes exactly [THEOREM] ---
 # The h >= 1 part of the w=2 eigenvalue is -2*G^(2) + G^(4). The identity
 # theta3(q) theta4(q) = theta4(q^2)^2 gives Z^(2)(1) = Z^(4)(1)/2 exactly,
-# so -2*G^(2) + G^(4) = 0. (The retired check asserted -1/(4000*pi), which
-# was precisely the quadrature-cutoff artifact of the old t >= 0.001
-# truncation: each G^(h>=1) inflated by 1/(4000*pi), and -2 + 1 = -1.)
+# so -2*G^(2) + G^(4) = 0.
 mu_2_offdiag = sum(krawtchouk(2, h) * _Gh[h] for h in range(1, 5))
 check("off-diagonal mu_2 = -2*G^(2) + G^(4) = 0 [THEOREM]",
       abs(mu_2_offdiag) < 1e-9,
@@ -247,14 +247,16 @@ check("A = 2*theta_3(4i)",
 
 # ============================================================
 # Green's function at the half-periods
-# (SM Proposition prop:Zh-closed). Four blocks:
+# (Proposition prop:Zh-closed). Four blocks:
 #  (a) the Sturm-certificate theta-coefficient identities, exact
 #      integer arithmetic to n = 3000 (bound: 512);
-#  (b) the five values Z^(h)(1) by direct split-integral
+#  (b) the values Z^(h)(1), h = 1..4, by direct split-integral
 #      continuation vs the closed forms, 25+ digits;
-#  (c) mu_w closed forms via the Krawtchouk transform, and the
-#      dominance inequality 28 ln 2 > 2 pi;
-#  (d) spectral radius |mu_0| = 8 ln 2 / pi^2 of the Green matrix.
+#  (c) the algebra of the mu_w closed forms (Krawtchouk transform of
+#      the closed-form Z^(h)(1)), then mu_w and the dominance of mu_0
+#      from the QUADRATURE values of Z^(h)(1);
+#  (d) spectral radius of the Green matrix from the quadrature
+#      values, against |mu_0| = 8 ln 2 / pi^2.
 # ============================================================
 
 # --- (a) coefficient certificates ---
@@ -356,8 +358,10 @@ def _Zh1(h):
 
 _closed = [None, mpi / 2 - mlog(2), -2 * mlog(2), -mpi / 2 - mlog(2),
            -4 * mlog(2)]
+_Zquad = {}          # quadrature values, kept for blocks (c) and (d)
 for _h in (1, 2, 3, 4):
     _v = _Zh1(_h)
+    _Zquad[_h] = _v
     check(f"Z^({_h})(1) split-integral = closed form (25+ digits)",
           abs(_v - _closed[_h]) < mpf('1e-25'),
           f"diff = {mp.nstr(abs(_v - _closed[_h]), 5)}")
@@ -372,14 +376,32 @@ _mu_expect = [-32 * mlog(2), 2 * mpi - 4 * mlog(2), -8 * mlog(2),
               -(2 * mpi + 4 * mlog(2)), -16 * mlog(2)]
 check("4pi^2 mu_w = (-32ln2, 2pi-4ln2, -8ln2, -(2pi+4ln2), -16ln2)",
       all(abs(_mu4pi2[w] - _mu_expect[w]) < mpf('1e-30') for w in range(5)))
-check("dominance: 28 ln 2 > 2 pi (mu_0 dominates)",
-      28 * mlog(2) > 2 * mpi and
-      all(abs(_mu_expect[0]) > abs(_mu_expect[w]) for w in range(1, 5)))
+# The check above is algebra on the closed forms. The next three use the
+# independently computed quadrature values instead: Z^(0)(1) from the
+# Poisson-regularised integral _Zh0 of Check 5 (its tail is cut at t = 15,
+# which limits it to about 5e-20), and Z^(h)(1), h = 1..4, from the
+# split-integral values of block (b).
+_Zq = [_Zh0] + [_Zquad[hh] for hh in (1, 2, 3, 4)]
+_muq4pi2 = [sum(_Kraw(hh, ww) * _Zq[hh] for hh in range(5)) for ww in range(5)]
+_QTOL = mpf('1e-18')
+check("quadrature: 4pi^2 mu_w from the computed Z^(h)(1) match the closed "
+      "forms (tolerance 1e-18)",
+      all(abs(_muq4pi2[w] - _mu_expect[w]) < _QTOL for w in range(5)),
+      "max deviation = " + mp.nstr(max(abs(_muq4pi2[w] - _mu_expect[w])
+                                       for w in range(5)), 5))
+_absq = [abs(x) for x in _muq4pi2]
+check("dominance: |mu_0| is the strict maximum of the quadrature |mu_w| "
+      "(the paper's 28 ln 2 > 2 pi)",
+      all(_absq[0] - _absq[w] > mpf('1e-3') for w in range(1, 5)),
+      "4pi^2 |mu_w| = (" + ", ".join(mp.nstr(x, 8) for x in _absq) + ")")
 
 # --- (d) spectral radius of the fixed-point Green matrix ---
-_specrad = abs(_mu_expect[0]) / (4 * mpi ** 2)
-check("spectral radius |mu_0| = 8 ln 2 / pi^2 (Lemma lem:neumann-bound)",
-      abs(_specrad - 8 * mlog(2) / mpi ** 2) < mpf('1e-30'))
+# max |mu_w| over the quadrature eigenvalues, against the closed form.
+_specrad = max(_absq) / (4 * mpi ** 2)
+check("spectral radius max|mu_w| (quadrature) = 8 ln 2 / pi^2 "
+      "(Lemma lem:neumann-bound)",
+      abs(_specrad - 8 * mlog(2) / mpi ** 2) < _QTOL,
+      "quadrature value = " + mp.nstr(_specrad, 20))
 mp.dps = 30
 
 # ============================================================

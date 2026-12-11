@@ -16,7 +16,8 @@ CLAIMS = [
      "Lemma (Mode count); Lemma (Orbifold decomposition)",
      "r_4(k) for k <= 5, N_4(5) = 137 = 1 + 8 + 128, the window identity"),
     ("RANK-CASCADE", "verify_deferred.py",
-     "Proposition (Spectral completeness); Lemma (Concordance)",
+     "Proposition (Spectral completeness); Lemma (Concordance of the rank "
+     "and arithmetic thresholds)",
      "rank G_dyn(K) = 6, 10, 12, 16 at K = 2, 3, 4, 5"),
     ("THRESH-TABLE", "verify_deferred.py",
      "Proposition (Saturation threshold in every dimension)",
@@ -45,9 +46,10 @@ CLAIMS = [
      "(r_d(1), chi_orb) = (2d, 2^(d-1)) for d = 1..8, equal only at d = 4"),
     # --- uniqueness of the orbifold
     ("SWEEP-227", "substrate-sweep/carat_sweep.py",
-     "Lemma (chi certificate); Theorem (Dimensional rigidity) (ii)",
-     "chi_orb over all 227 four-dimensional crystal classes; only {+-I} "
-     "reaches 8"),
+     "Lemma (Crystallographic chi_orb certificate); Theorem (Dimensional "
+     "rigidity) (ii)",
+     "chi_orb certificate over the isolated-fixed-point groups among the "
+     "227 classes; only {+-I} reaches 8"),
     ("SWEEP-WB4", "substrate-sweep/substrate_sweep.py",
      "Table (W(B_4) certificate)",
      "the 21 isolated-fixed-point subgroups of W(B_4) in four classes"),
@@ -60,7 +62,8 @@ CLAIMS = [
      "bounds"),
     ("D5-CYCLIC-FORMULA", "verify_deferred.py",
      "Lemma (No chi_orb = 2d in dimension five and above)",
-     "the cyclotomic Kawasaki formula against a direct element sum"),
+     "the cyclotomic Kawasaki formula against a direct element sum, "
+     "d <= 12 and n <= 42"),
     ("D5-EXHAUST-CYCLIC", "adversarial/verify_substrate_d5plus.py",
      "Lemma (No chi_orb = 2d in dimension five and above)",
      "no cyclic G with chi_orb = 2d for even 6 <= d <= 320"),
@@ -70,12 +73,12 @@ CLAIMS = [
     ("D5-EXHAUST-NONCYCLIC", "adversarial/verify_substrate_noncyclic.py",
      "Lemma (No chi_orb = 2d in dimension five and above)",
      "cross-check: the dicyclic, binary polyhedral and SL(2,p) free-action "
-     "families for even 6 <= d <= 24"),
+     "families at d = 8, 12, 16, 20, 24"),
     ("INTEGRALITY-BOUNDARY", "adversarial/verify_integrality_boundary.py",
      "Remark (The integrality boundary)",
      "the tuned non-integral impostors: 61 = 1 + 6 + 9*6 exactly for m in {2,3,4,5}, and 137 on A_2 + Z + Z(5)"),
     ("PRIME-FAMILY", "verify_prime_family.py",
-     "Theorem (Prime family)",
+     "Theorem (Classification over primes)",
      "alignment d = p^(d-2) only at (2,4) and (3,3), decomposition only at (2,4)"),
     # --- analysis
     ("THETA-CERT", "verify_krein.py",
@@ -83,7 +86,8 @@ CLAIMS = [
      "theta-coefficient identity in exact integers to n = 3000, past the "
      "Sturm bound 512"),
     ("GREEN-HALF", "verify_krein.py",
-     "Proposition (Green's function at the half-periods)",
+     "Proposition (Green's function at the half-periods); Lemma (Spectrum "
+     "of the fixed-point Green matrix)",
      "closed-form values and the Krawtchouk eigenvalues mu_w (spectral "
      "radius also in verify_spectral_bounds.py)"),
     ("HEAT-AMPLIFICATION", "verify_deferred.py",
@@ -91,7 +95,7 @@ CLAIMS = [
      "K^X(x_a, x_b, t) = 2 K^T4(x_a, x_b, t) at fixed points, from an "
      "orthonormal basis of L^2(X)"),
     ("DET16", "verify_theta_determination.py",
-     "Theorem (Spectral determination of T^4/Z_2)",
+     "Theorem (Spectral determination of T^4/Z_2 among inversion quotients)",
      "113 forms inside the Mahler bound, 161 in the swept box, kissing 8 vs 12"),
 ]
 

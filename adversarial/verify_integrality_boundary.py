@@ -1,10 +1,9 @@
 """
 Integrality boundary of the three-sector decomposition.
 
-Validates the unit-shell rigidity lemma (integral Gram convention) and the
-boundary catalogue (norm-integral-only lattices admit tuned count
-coincidences), closing the Step-4 gap found in referee cycle
-cycle_20260610_095636 (blocking concern B1).
+Validates the unit-shell lemma (lem:unit-shell, integral Gram convention) and
+the boundary catalogue of rem:integrality-boundary (norm-integral-only
+lattices admit tuned count coincidences).
 
 PART A - unit-shell rigidity on INTEGRAL lattices (inner products in Z):
   A1. Norm-1 vectors of an integral lattice form orthonormal +-pairs
@@ -14,14 +13,17 @@ PART A - unit-shell rigidity on INTEGRAL lattices (inner products in Z):
       with isolated fixed points forces k = 0: r_Lambda(1) = 0.
       Kills Z_3, Z_6, Q_12, 2T on every integral lattice.
   A3. Every order-4 element g of W(B_k) with no +1 eigenvalue in g or g^2
-      has all cycles of type (2,-): k even and <g>-orbits on the 2k unit
-      vectors have size 4, so 4 | r_Lambda(1) != 6. Kills Z_4.
+      has all cycles of type (2,-): the <g>-orbits on the 2k unit vectors
+      have size 4 (computed for every such g, k <= 6), so 4 | r_Lambda(1)
+      != 6. Kills Z_4.
   A4. Any odd-order p >= 3 element of W(B_k) has a +1 eigenvalue
       (k <= 6) -> Z_5, Z_10 (contain order 5) force r(1) = 0 != 4.
-  A5. Free-orbit divisibility: for g of order n with isolated fixed points,
-      <g> acts freely on nonzero lattice vectors, so n | r_Lambda(k) for
-      all k. Z_8: 8 | r(1) != 4; Z_12: 12 | r(1) != 4.
-  A6. r_Lambda(1) is even (+-pairs) != 5 = chi_orb(Q_8) = chi_orb(2T).
+  A5. Orbit divisibility at order 8: every isolated order-8 element of
+      W(B_k), k <= 6, has unit-vector orbits of size 8, so 8 | r(1), while
+      chi_orb(Z_8) = 4 (computed from the group). Z_12 contains an element
+      of order 3 and falls under A2; chi_orb(Z_12) = 4 is also computed.
+  A6. r_Lambda(1) is even (+-pairs; counted on the battery) and
+      chi_orb(Q_8) = chi_orb(2T) = 5 is odd (computed from the groups).
   A7. Z_2 with r_Lambda(1) = 8: four orthonormal pairs force Lambda = Z^4
       (superlattice step needs integrality) - verified on a battery.
 
@@ -30,9 +32,12 @@ PART B - the boundary catalogue (norm form integer-valued, Gram
   hypothesis, and this part shows the hypothesis is essential):
   B1. Z_3 on A_2(1) (+) A_2(m): full count pattern
       N(K*) = 1 + 6 + 9*6 = 61 holds exactly for m in {2,3,4,5}
-      (sweep m <= 20 brute force with explicit fixed points; analytic
-      tail for m >= 21 checked numerically to m = 200 via the factored
-      path: K* >= m and the factor-1 window alone exceeds 54).
+      (sweep m <= 20 brute force with explicit fixed points; for
+      21 <= m <= 200 the saturation cutoff and the window are computed
+      by the same routine and the window exceeds 54 at every m; for
+      larger m the analytic argument of the remark applies: K* >= m
+      puts the 54 factor-one modes of norm at most 16 and the six
+      norm-m vectors of the second factor in the window).
   B2. Z_2 on A_2(1) (+) Z(1) (+) Z(m): full pattern N = 137 holds exactly
       for m = 5 in m <= 60 (tail: K* >= m and the A_2(+)Z window
       exceeds 128 for every checked m >= 6).
@@ -118,11 +123,26 @@ def order(M, cap=30):
 def has_plus1(M):
     return abs(np.linalg.det(M - np.eye(M.shape[0]))) < 1e-9
 
-a2_ok, a3_ok, a4_ok = True, True, True
+def unit_orbit_sizes(M):
+    """Sizes of the <M>-orbits on the 2k unit vectors +-e_i."""
+    k = M.shape[0]
+    seen, sizes = set(), []
+    for i in range(k):
+        for sgn in (1, -1):
+            u = tuple(sgn if j == i else 0 for j in range(k))
+            if u in seen:
+                continue
+            orb, v = set(), u
+            while v not in orb:
+                orb.add(v)
+                v = tuple(int(x) for x in M @ np.array(v))
+            seen |= orb
+            sizes.append(len(orb))
+    return sizes
+
+a2_ok, a3_ok, a4_ok, a5_ok = True, True, True, True
+n_ord4 = n_ord8 = n_ord12 = 0
 for k in range(1, 7):
-    if k > 5:
-        # k=6 full sweep is 46080 perms x 64 signs: still fine
-        pass
     for M in signed_perms(k):
         o = order(M)
         if o == 3 and not has_plus1(M):
@@ -130,20 +150,91 @@ for k in range(1, 7):
         if o in (5, 7) and not has_plus1(M):
             a4_ok = False
         if o == 4 and not has_plus1(M) and not has_plus1(M @ M):
-            # all cycles must be (2,-): k even, M^2 = -I
-            if k % 2 != 0 or not np.array_equal(M @ M, -np.eye(k, dtype=int)):
+            # isolated element of order 4: every orbit on the 2k unit
+            # vectors has size 4, hence 4 | 2k = r(1) of the Z^k summand
+            n_ord4 += 1
+            if any(sz != 4 for sz in unit_orbit_sizes(M)) or (2 * k) % 4 != 0:
                 a3_ok = False
+        if o == 8 and not has_plus1(M) and not has_plus1(M @ M) \
+                and not has_plus1(M @ M @ M @ M):
+            n_ord8 += 1
+            if any(sz != 8 for sz in unit_orbit_sizes(M)) or (2 * k) % 8 != 0:
+                a5_ok = False
+        if o == 12:
+            P, iso = M.copy(), True
+            for _ in range(11):
+                if has_plus1(P):
+                    iso = False
+                    break
+                P = P @ M
+            n_ord12 += iso
 check("A2: every order-3 signed permutation (k<=6) has +1 eigenvalue", a2_ok)
-check("A3: isolated order-4 elements have M^2 = -I, k even (4 | r(1))", a3_ok)
+check("A3: isolated order-4 elements (k<=6, %d of them): unit-vector orbits "
+      "all of size 4 (4 | r(1))" % n_ord4, a3_ok and n_ord4 > 0)
 check("A4: every odd-order p>=3 signed permutation (k<=6) has +1 eigenvalue",
       a4_ok)
 
-# A5/A6: arithmetic consequences
-chi = {"Z_3": 6, "Z_4": 6, "Z_6": 6, "Z_5": 4, "Z_8": 4, "Z_10": 4,
-       "Z_12": 4, "Q_8": 5, "2T": 5}
-check("A5: 8 | r(1) excludes Z_8 (8 != 4); 12 | r(1) excludes Z_12",
-      all(x % n != 0 or x == 0 for n, x in ((8, 4), (12, 4))))
-check("A6: r(1) even excludes Q_8 and 2T (chi_orb = 5 odd)", 5 % 2 == 1)
+# A5/A6: the chi_orb values these exclusions are measured against, computed
+# from explicit groups in exact rational arithmetic.
+from fractions import Fraction
+
+def _fmat(rows):
+    return tuple(tuple(Fraction(x) for x in r) for r in rows)
+
+def _fmul(A, B):
+    n = len(A)
+    return tuple(tuple(sum(A[i][t] * B[t][j] for t in range(n))
+                       for j in range(n)) for i in range(n))
+
+def _fdet(M):
+    n = len(M)
+    if n == 1:
+        return M[0][0]
+    return sum(((-1) ** j) * M[0][j]
+               * _fdet(tuple(tuple(r[t] for t in range(n) if t != j) for r in M[1:]))
+               for j in range(n) if M[0][j] != 0)
+
+def group_chi(gens):
+    """(|G|, chi_orb) of the group generated by gens; chi_orb = None if some
+    g != I has det(I - g) = 0."""
+    n = len(gens[0])
+    I = _fmat([[int(i == j) for j in range(n)] for i in range(n)])
+    G, frontier = {I}, [I]
+    while frontier:
+        x = frontier.pop()
+        for g in gens:
+            y = _fmul(x, g)
+            if y not in G:
+                G.add(y)
+                frontier.append(y)
+    dets = [_fdet(tuple(tuple(I[i][j] - g[i][j] for j in range(n))
+                        for i in range(n))) for g in G if g != I]
+    if any(x == 0 for x in dets):
+        return len(G), None
+    return len(G), sum(dets) / len(G)
+
+H = Fraction(1, 2)
+Z8_GEN = _fmat([[0, 1, 0, 0], [0, 0, 0, 1], [-1, 0, 0, 0], [0, 0, 1, 0]])
+Z12_GEN = _fmat([[0, 0, 0, -1], [1, 0, 0, 0], [0, 1, 0, 1], [0, 0, 1, 0]])  # companion of Phi_12
+QI = _fmat([[0, -1, 0, 0], [1, 0, 0, 0], [0, 0, 0, -1], [0, 0, 1, 0]])      # left mult. by i
+QJ = _fmat([[0, 0, -1, 0], [0, 0, 0, 1], [1, 0, 0, 0], [0, -1, 0, 0]])      # left mult. by j
+QW = _fmat([[H, -H, -H, -H], [H, H, -H, H], [H, H, H, -H], [H, -H, H, H]])  # (1+i+j+k)/2
+chi = {"Z_8": group_chi([Z8_GEN]), "Z_12": group_chi([Z12_GEN]),
+       "Q_8": group_chi([QI, QJ]), "2T": group_chi([QI, QJ, QW])}
+check("A5: isolated order-8 elements (k<=6, %d of them) have unit-vector orbits "
+      "of size 8, so 8 | r(1); chi_orb(Z_8) = chi_orb(Z_12) = 4 (computed) is "
+      "not a multiple of 8; no isolated element of order 12 exists (k<=6)"
+      % n_ord8,
+      a5_ok and n_ord8 > 0 and n_ord12 == 0
+      and chi["Z_8"] == (8, 4) and chi["Z_12"] == (12, 4)
+      and chi["Z_8"][1] % 8 != 0, "chi=%s" % (chi,))
+r1_battery = {name: len(lattice_vectors(np.asarray(S), 1).get(1, []))
+              for name, S in batteries.items()}
+check("A6: r(1) is even on every battery lattice %s, and chi_orb(Q_8) = "
+      "chi_orb(2T) = 5 (computed) is odd" % r1_battery,
+      all(v % 2 == 0 for v in r1_battery.values())
+      and chi["Q_8"] == (8, 5) and chi["2T"] == (24, 5)
+      and chi["Q_8"][1] % 2 == 1, "chi=%s" % (chi,))
 
 # A7: Z_2 with r(1) = 8 forces Z^4 -- verified as: among the battery,
 # only Z^4 has r(1) = 8; and 8 norm-1 vectors = 4 orthonormal pairs span
@@ -210,18 +301,21 @@ for m in range(1, 21):
 check("B1a: Z_3 product family passes exactly at m in {2,3,4,5} (m<=20)",
       z3_pass == [2, 3, 4, 5], "got %s" % z3_pass)
 
-# B1 tail, factored fast path: K* >= m forces the factor-1 window
-# (Loeschian shells 3..m, 6 modes each at minimum) plus the factor-2 unit
-# shell (6 modes at norm m) to exceed 54 for all m >= 21.
-LOESCH = sorted({a * a + a * b + b * b for a in range(-30, 31)
-                 for b in range(-30, 31)} - {0})
-tail_ok = True
+# B1 tail: the actual saturation cutoff and window for 21 <= m <= 200, by the
+# same routine (explicit fixed points, numpy rank). The cap m + 12 reaches
+# saturation (K* = m + 1 in this range); a cap that fell short would return
+# K* = None and fail the check.
+tail_ok, tail_min, tail_gap = True, None, set()
 for m in range(21, 201):
-    factor1 = 6 * sum(1 for q in LOESCH if 3 <= q <= m)  # lower bound
-    if factor1 + 6 <= 54:
+    r1, K, w = z3_audit(m, qmax=m + 12)
+    if K is None or r1 != 6 or K < m or w <= 54:
         tail_ok = False
-check("B1b: Z_3 tail m in [21,200]: factor-1 window + unit shell > 54",
-      tail_ok)
+        continue
+    tail_min = w if tail_min is None else min(tail_min, w)
+    tail_gap.add(K - m)
+check("B1b: Z_3 tail m in [21,200]: computed K* >= m and window > 54 at every m "
+      "(smallest window %s; K* - m in %s)" % (tail_min, sorted(tail_gap)),
+      tail_ok and tail_min is not None)
 
 def z2_audit(m, qmax=200):
     """Z_2 on M = A_2(1)(+)Z(1)(+)Z(m), parity-class fast path."""

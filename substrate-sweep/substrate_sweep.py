@@ -5,7 +5,7 @@ The three-sector decomposition uses |n|^2 = sum n_i^2 (standard Euclidean form),
 so any finite group G acting on (Z^4, standard form) by isometries lies in
 Aut(Z^4) = O(4,Z) = the hyperoctahedral group W(B_4) of signed permutation
 matrices (order 384). Other lattices/forms are excluded analytically by lattice
-uniqueness r_Lambda(1)=8 => Lambda=Z^4 (SI prop:bieberbach-classification).
+uniqueness r_Lambda(1)=8 => Lambda=Z^4 (prop:bieberbach-classification).
 
 This script enumerates EVERY subgroup of W(B_4) that acts with ISOLATED fixed
 points (every non-identity element g has det(I-g) != 0 - i.e. no +1 eigenvalue;

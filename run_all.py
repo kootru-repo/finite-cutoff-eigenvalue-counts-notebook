@@ -29,7 +29,7 @@ SCRIPTS = [
      "verify_theta_determination.py"),
     ("Substrate uniqueness over W(B_4)", os.path.join(HERE, "substrate-sweep"),
      "substrate_sweep.py"),
-    ("Substrate uniqueness over 227 CARAT classes",
+    ("CARAT chi_orb certificate (isolated groups)",
      os.path.join(HERE, "substrate-sweep"), "carat_sweep.py"),
     ("Adversarial / falsification suite",
      os.path.join(HERE, "adversarial"), "run_all.py"),

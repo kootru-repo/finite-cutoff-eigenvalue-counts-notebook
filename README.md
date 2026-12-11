@@ -10,8 +10,8 @@ T^d/Z_2: dimensional rigidity and spectral determination at d = 4*.
 Every computational step of the paper is recomputed here from the lattice
 Z^d: exact enumeration, closed forms, 30-digit `mpmath`, cyclotomic
 arithmetic, and an exhaustive sweep over the four-dimensional crystal
-classes. No script takes the value 137, or any other output of the paper,
-as an input to a computed quantity.
+classes. No script takes the value 137 as an input to a computed
+quantity.
 
 ## Three ways to check
 
@@ -64,7 +64,7 @@ Longer arguments that the paper condenses are written out in `notes/`:
 | `verify_prime_family.py` | Alignment `d = p^(d-2)` only at `(2,4)` and `(3,3)` |
 | `verify_theta_determination.py` | The determinant-16 enumeration behind the spectral-determination theorem |
 | `substrate-sweep/substrate_sweep.py` | Uniqueness of `T^4/Z_2` over the signed-permutation group `W(B_4)` |
-| `substrate-sweep/carat_sweep.py` | Uniqueness over all 227 four-dimensional crystal classes |
+| `substrate-sweep/carat_sweep.py` | chi_orb certificate over the isolated-fixed-point groups among the 227 four-dimensional crystal classes; only {+-I} reaches 8 |
 | `adversarial/run_all.py` | Falsification battery, including the residual `d >= 5` exhaustions |
 | `verify_all_values.py` | Independent recomputation of every printed value |
 | `verify_deferred.py` | The claims the paper defers to this repository |

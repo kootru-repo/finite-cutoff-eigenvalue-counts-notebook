@@ -33,7 +33,7 @@ The result: across all 227 catalogue groups, the ONLY isolated-fixed-point
 subgroup with chi_orb = 8 is Z_2 = {I, -I}. Combined with lattice uniqueness
 (r_Lambda(1) = 8  =>  Lambda = Z^4), the substrate T^4/Z_2 on Z^4 is unique.
 
-Run in the uv venv:  .venv/Scripts/python.exe carat_sweep.py
+Run: python carat_sweep.py
 """
 import os, glob
 from collections import deque
@@ -176,7 +176,7 @@ print("CARAT qcatalog dim-4 generator files:", len(files))
 chi8 = []                       # (file, |S|, is Z2={I,-I}?)
 types = {}                      # (|S|, order histogram) -> set of chi_orb values
 order_cache = {}
-parsed = verified = 0
+parsed = verified = nontrivial = 0
 maxord = 0
 for path in files:
     name = os.path.relpath(path, QDIM4).replace(os.sep, "/")
@@ -191,6 +191,8 @@ for path in files:
     if G is None:
         continue
     parsed += 1
+    if len(G) > 1:
+        nontrivial += 1
     maxord = max(maxord, len(G))
     if order is not None and len(G) == order:
         verified += 1
@@ -223,9 +225,15 @@ for path in files:
             Fraction(sum(abs(det_I_minus(g)) for g in S if g != I4), len(S)))
 
 # NOTE: the 227th catalogue file is the trivial group (order 1, no order line), so
-# 226 matched = 226/226 non-trivial, not a parse defect.
+# 226 matched = 226/226 non-trivial, not a parse defect. The order self-test is
+# part of the exit condition below: every one of the 226 non-trivial classes
+# must close to the order CARAT states (a class whose generators were
+# truncated or misparsed closes to a smaller group and fails here).
 print("Q-class groups parsed: %d / %d ; |G| matched CARAT order: %d ; max |G| seen: %d"
       % (parsed, len(files), verified, maxord))
+orders_ok = (nontrivial == 226 and verified == nontrivial)
+print("Order self-test: %d of %d non-trivial classes close to CARAT's stated order: %s"
+      % (verified, nontrivial, orders_ok))
 print()
 print("Isolated-fixed-point subgroups with chi_orb = 8 (across ALL 4D point groups):")
 all_z2 = True
@@ -273,4 +281,5 @@ print("   uniqueness r_Lambda(1)=8 => Lambda=Z^4, the substrate T^4/Z_2 on Z^4")
 print("   is the unique survivor. (Genuine CARAT-catalogue sweep.)")
 import sys
 if __name__ == "__main__":
-    sys.exit(0 if all_z2 and chi8 and parsed == 227 and noncyclic_ok else 1)
+    sys.exit(0 if all_z2 and chi8 and parsed == 227 and orders_ok
+             and noncyclic_ok else 1)

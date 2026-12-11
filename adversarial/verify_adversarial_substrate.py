@@ -26,8 +26,8 @@ Skeptic's attacks answered here:
       manifold. The 74 are torsion-free (free actions); the substrate is not among
       them. The correct taxonomy is the 227 geometric crystal classes.
 
-No output of the paper as input. ASCII only.
-Run: C:\\Python313\\python.exe verify_adversarial_substrate.py
+ASCII only.
+Run: python verify_adversarial_substrate.py
 """
 import os
 import sys
@@ -241,9 +241,6 @@ check("Z_2 = <-I> does NOT act freely (it has 16 fixed 2-torsion points)",
       not acts_freely_Z2())
 check("therefore T^4/Z_2 is an orbifold, not a flat manifold "
       "(so not among the 74 torsion-free flat 4-manifolds)", not acts_freely_Z2())
-# correct taxonomy count for the substrate question
-check("correct taxonomy = 227 geometric crystal classes (point groups), "
-      "not the 74 flat-manifold count", 227 != 74)
 
 # ---------------------------------------------------------------------------
 # (4) Black-box validation of the shipped CARAT sweep, if its data is present.
@@ -261,7 +258,9 @@ if os.path.isfile(carat_py) and os.path.isdir(carat_data):
     check("carat_sweep: every chi_orb=8 isolated subgroup is Z_2={I,-I}",
           "EVERY chi_orb=8 isolated subgroup is Z_2 = {I,-I}: True" in out)
     check("carat_sweep: group orders self-checked against CARAT (226 matched)",
-          "matched CARAT order: 226" in out, "self-test of the parse")
+          "matched CARAT order: 226" in out
+          and "Order self-test: 226 of 226 non-trivial classes close to "
+              "CARAT's stated order: True" in out, "self-test of the parse")
 else:
     print("NOTE: CARAT data not present (clone github.com/lbfm-rwth/carat into "
           "substrate-sweep/carat); skipping black-box checks (4). The independent "

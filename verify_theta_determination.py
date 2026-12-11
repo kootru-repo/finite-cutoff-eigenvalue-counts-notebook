@@ -1,5 +1,5 @@
 # verify_theta_determination.py -- spectral determination among rank-4
-# inversion quotients (SM, Theorem: theta-determination; Section: test-c).
+# inversion quotients (thm:theta-determination; sec:test-c).
 #
 # Certifies the finite step of the theorem: a rank-4 lattice with the theta
 # series of Z^4 is Z^4. After polarization and the theta transformation
@@ -23,9 +23,17 @@
 # integrality-boundary remark, and the quotient-multiplicity halving
 # m(lambda) = r(lambda)/2. TEETH checks confirm a planted failure is caught.
 #
+# Arithmetic. The enumeration (i)-(v) and the controls C8-C10 are exact:
+# determinants, the positivity test, the search box (x^T G x <= N forces
+# x_i^2 <= N adj(G)_ii / det G, evaluated in integers), the norms (int64)
+# and the unimodularity tests (fraction-free integer determinant). Floating
+# point enters only in two controls: C11 (multiplicities on the dual of
+# Z^3 + Z(2), a non-integral form) and C12 (heat traces).
+#
 # ASCII only. Run: python verify_theta_determination.py ; exit 0 iff all pass.
 
 from itertools import permutations, product
+from math import isqrt
 import sys
 import numpy as np
 
@@ -64,15 +72,50 @@ def posdef(G):
         return False
     return det_exact(G) > 0
 
+# ------------------------------------------------ exact helpers
+def det_int(M):
+    """Exact determinant of a square integer matrix (fraction-free Bareiss
+    elimination; every division is exact)."""
+    A = [[int(x) for x in row] for row in M]
+    n, sign, prev = len(A), 1, 1
+    for k in range(n - 1):
+        if A[k][k] == 0:
+            for i in range(k + 1, n):
+                if A[i][k] != 0:
+                    A[k], A[i] = A[i], A[k]
+                    sign = -sign
+                    break
+            else:
+                return 0
+        for i in range(k + 1, n):
+            for j in range(k + 1, n):
+                A[i][j] = (A[i][j] * A[k][k] - A[i][k] * A[k][j]) // prev
+        prev = A[k][k]
+    return sign * A[n - 1][n - 1]
+
+def box_bounds(G, maxnorm):
+    """Exact search box for a positive definite integer Gram matrix G: by
+    Cauchy-Schwarz x_i^2 <= (x^T G x) (G^-1)_ii, and (G^-1)_ii is the
+    principal 3x3 minor adj(G)_ii over det G. Returns the four integer
+    bounds floor(sqrt(maxnorm * adj_ii / det))."""
+    D = det_exact(G)
+    out = []
+    for i in range(4):
+        idx = [j for j in range(4) if j != i]
+        adj = det_int([[G[r][c] for c in idx] for r in idx])
+        out.append(isqrt((maxnorm * adj) // D))
+    return out
+
+def _box_points(bounds):
+    axes = [np.arange(-b, b + 1) for b in bounds]
+    X = np.array(np.meshgrid(*axes, indexing="ij")).reshape(4, -1).T
+    return X
+
 # ------------------------------------------------ representation numbers
 def theta_counts(G, maxnorm, extra=0):
-    A = np.array(G, dtype=float)
-    lam = float(np.linalg.eigvalsh(A)[0])
-    if lam <= 1e-9:
+    if not posdef(G):
         return None
-    bound = int((maxnorm / lam) ** 0.5) + 1 + extra
-    R = np.arange(-bound, bound + 1)
-    X = np.array(np.meshgrid(R, R, R, R, indexing="ij")).reshape(4, -1).T
+    X = _box_points([b + extra for b in box_bounds(G, maxnorm)])
     X = X[np.any(X != 0, axis=1)]
     Gm = np.array(G, dtype=np.int64)
     norms = np.einsum("ij,jk,ik->i", X, Gm, X)
@@ -114,11 +157,7 @@ def sweep(diag_cap, ordered=True):
     return out
 
 def min_vector_reps(G):
-    A = np.array(G, dtype=float)
-    lam = float(np.linalg.eigvalsh(A)[0])
-    bound = int((2.0 / lam) ** 0.5) + 2
-    R = np.arange(-bound, bound + 1)
-    X = np.array(np.meshgrid(R, R, R, R, indexing="ij")).reshape(4, -1).T
+    X = _box_points(box_bounds(G, 2))
     X = X[np.any(X != 0, axis=1)]
     Gm = np.array(G, dtype=np.int64)
     norms = np.einsum("ij,jk,ik->i", X, Gm, X)
@@ -136,7 +175,7 @@ def is_2I4(G):
     Gm = np.array(G, dtype=np.int64)
     if not np.array_equal(reps @ Gm @ reps.T, 2 * np.eye(4, dtype=np.int64)):
         return False
-    return abs(int(round(float(np.linalg.det(reps.astype(float)))))) == 1
+    return abs(det_int(reps.tolist())) == 1
 
 G0 = ((2, 0, 0, 0), (0, 2, 0, 0), (0, 0, 2, 0), (0, 0, 0, 2))
 
@@ -175,6 +214,23 @@ check("C5c the sequences are those of 2*I_4 (1 form) and A_3+<4> (160)",
       and len(seqs.get(t2I4, [])) == 1
       and len(seqs.get(tA34, [])) == 160)
 
+# Table tab:det16-certificate: the six printed coefficients r(2), ..., r(12)
+# of each sequence, read off the enumerated counts of every candidate.
+_ROW_2I4 = (8, 24, 32, 24, 48, 96)
+_ROW_A34 = (12, 8, 48, 24, 72, 32)
+_row = lambda s: tuple(s[n - 1] for n in (2, 4, 6, 8, 10, 12))
+_others = [G for G in cands16 if G not in surv]
+_others_mahler = [G for G in prod64 if G not in surv]
+_rows_ok = all(_row(s) == (_ROW_2I4 if Gs == surv else _ROW_A34)
+               for s, Gs in seqs.items())
+check("C5d table rows r(2..12): 2*I_4 = (8, 24, 32, 24, 48, 96); each of the "
+      "160 other forms in the box (112 inside the Mahler bound) = "
+      "(12, 8, 48, 24, 72, 32)",
+      _rows_ok and len(_others) == 160 and len(_others_mahler) == 112
+      and all(_row(seq(theta_counts(G, 12))) == _ROW_A34
+              for G in _others_mahler[:3]),
+      (len(_others), len(_others_mahler)))
+
 # ------------------------------------------------ (iii) ordering dropped
 cands12u = sweep(16, ordered=False)
 surv_u = [G for G in cands12u if matches(theta_counts(G, NORM_CAP), TARGET)]
@@ -205,7 +261,7 @@ while done < 3:
         i, j = rs.randint(0, 4, size=2)
         if i != j:
             U[i] += int(rs.randint(-2, 3)) * U[j]
-    if abs(int(round(float(np.linalg.det(U.astype(float)))))) != 1:
+    if abs(det_int(U.tolist())) != 1:
         continue
     Gt = tuple(map(tuple, (U @ np.array(G0, dtype=np.int64) @ U.T).tolist()))
     if theta_counts(Gt, NORM_CAP) != c0:
@@ -270,13 +326,29 @@ def _theta_z4(t, B):
         s += _math.exp(-t * sum(v * v for v in x))
     return s
 
-ok_heat = True
+# Quotient side from ENUMERATED multiplicities: m(k) = number of +-pairs of
+# norm k in Z^4 (vectors whose first nonzero coordinate is positive), exact
+# integers, k <= HEAT_K. Torus side from Jacobi's r_4(k) = 8*sigmatilde(k).
+# Both sums stop at HEAT_K; the identity is termwise, so the truncated sums
+# agree to rounding, and a wrong multiplicity on either side breaks it.
+HEAT_K = 60
+_hb = isqrt(HEAT_K)
+_HX = _box_points([_hb] * 4)
+_hn = (_HX * _HX).sum(axis=1)
+_first = np.zeros(len(_HX), dtype=np.int64)
+for _c in (3, 2, 1, 0):
+    _first = np.where(_HX[:, _c] != 0, _HX[:, _c], _first)
+_hsel = (_first > 0) & (_hn <= HEAT_K)
+_hv, _hc = np.unique(_hn[_hsel], return_counts=True)
+m_enum = {int(v): int(c) for v, c in zip(_hv, _hc)}
+
+ok_heat = all(2 * m_enum.get(k, 0) == 8 * sigmatilde(k)
+              for k in range(1, HEAT_K + 1))
 for t in (0.5, 1.0):
-    B = int((60.0 / t) ** 0.5) + 2
-    K = 4 * B * B
+    K = HEAT_K
     th = sum((8 * sigmatilde(k) if k else 1) * _math.exp(-t * k)
              for k in range(0, K + 1))
-    q = 1.0 + sum(8 * sigmatilde(k) / 2.0 * _math.exp(-t * k)
+    q = 1.0 + sum(m_enum.get(k, 0) * _math.exp(-t * k)
                   for k in range(1, K + 1))
     if abs(q - 0.5 * th - 0.5) > 1e-12:
         ok_heat = False
@@ -290,8 +362,8 @@ for t in (0.3, 0.2):
         ok_heat = False
     if abs(q - 0.5 * (_math.pi / t) ** 2 - 0.5) > 1e-3:  # orbifold: +1/2
         ok_heat = False
-check("C12 heat traces: quotient = theta/2 + 1/2 exactly; torus constant 0, "
-      "orbifold constant 1/2", ok_heat)
+check("C12 heat traces: quotient (enumerated multiplicities) = theta/2 + 1/2; "
+      "torus constant 0, orbifold constant 1/2", ok_heat)
 
 # ------------------------------------------------ TEETH
 GA3 = ((2, -1, -1, 0), (-1, 2, 0, 0), (-1, 0, 2, 0), (0, 0, 0, 4))

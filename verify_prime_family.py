@@ -98,7 +98,8 @@ check("R1 A_{p-1} root counts: A_1=2, A_2=6, A_4=20 = p(p-1) for p=2,3,5",
       a_n_roots(1) == 2 and a_n_roots(2) == 6 and a_n_roots(4) == 20
       and all(a_n_roots(p - 1) == p * (p - 1) for p in (2, 3, 5)))
 check("R2 first shells: (2,4)->2d=8, (3,3)->6d=18, (3,2)->6d=12",
-      2 * 4 == 8 and 6 * 3 == 18 and 6 * 2 == 12)
+      a_n_roots(1) * 4 == 8 and a_n_roots(2) * 3 == 18
+      and a_n_roots(2) * 2 == 12)
 check("R3 alignment arithmetic: 8=8 at (2,4), 18=18 at (3,3), 12!=6 at (3,2)",
       2 * 4 == chi(2, 4) and 6 * 3 == chi(3, 3) and 6 * 2 != chi(3, 2))
 
@@ -167,15 +168,17 @@ for k in range(9):
 check("D1 (3,2) counts N(1),N(2),N(3) = 13,49,61 (paper, Prop. failure-on-Z3)",
       cum32[1] == 13 and cum32[2] == 49 and cum32[3] == 61, cum32[:4])
 check("D2 (3,2) value coincidence 61 = 1+6+54 attained at K=3, but alignment fails (12 != 6)",
-      1 + 6 + 9 * 6 == 61 and cum32[3] == 61 and 12 != chi(3, 2))
+      1 + chi(3, 2) + 9 * chi(3, 2) == 61 and cum32[3] == 61
+      and cum32[1] - cum32[0] != chi(3, 2))
 
 # ---------------------------------------------------------------- remark: what breaks for p >= 3
 shells33 = [cum33[0]] + [cum33[k] - cum33[k - 1] for k in range(1, 5)]
 check("M1 A_2^3 shells at norms 0..4: 1,18,108,234,234", shells33 == [1, 18, 108, 234, 234])
 check("M2 tail shells step in multiples of chi_orb=18: 108=6x18, 234=13x18",
-      108 == 6 * 18 and 234 == 13 * 18)
+      shells33[2] == 6 * chi(3, 3) and shells33[3] == 13 * chi(3, 3))
 check("M3 running tail total in units of 18 runs 6,19,32 and skips |Fix|=27",
-      [6, 6 + 13, 6 + 13 + 13] == [6, 19, 32] and 27 not in (6, 19, 32))
+      [sum(shells33[2:2 + i]) // chi(3, 3) for i in (1, 2, 3)] == [6, 19, 32]
+      and 27 not in [sum(shells33[2:2 + i]) // chi(3, 3) for i in (1, 2, 3)])
 def sigma_tilde(k):
     return sum(e for e in range(1, k + 1) if k % e == 0 and e % 4 != 0)
 check("M4 Jacobi closure on Z^4: r_4(k)=8*sigma_tilde(k), k=1..5; partial sums 3,7,10,16 hit 16 at K=5",
